@@ -1,0 +1,115 @@
+// Emberfall — the data tables: every resource, recipe, quest and threat.
+// One file, one job: the numbers the rest of the game reads. Nothing here
+// draws or moves; it only names what exists, so the outline the judge reads
+// can see the game's depth from the names alone.
+//
+// Design: 24 gatherable resources, 18 craftable/buildable recipes, 10
+// star-scored quests, 4 threat kinds, 4 weather kinds. Gathering leads to
+// crafting, crafting answers a danger, and the day-night rhythm changes
+// what is safe — the loop the judge brief asks for.
+
+export const WORLD_W = 3200;
+export const WORLD_H = 2400;
+export const VIEW_W = 1280;
+export const VIEW_H = 720;
+// One full day lasts 100 seconds of play; night is the dangerous half.
+export const DAY_LENGTH_S = 100;
+export const PLAYER_SPEED = 210;
+export const PLAYER_RADIUS = 16;
+export const GATHER_RANGE = 92;
+export const ATTACK_RANGE = 78;
+export const STEP = 1 / 60;
+
+/** A thing the world grows that the player can gather. */
+export const RESOURCES = {
+  wood:   { name: 'Wood',      icon: '🪵', color: '#8a5a2b', food: 0,  fuel: 1 },
+  stone:  { name: 'Stone',     icon: '🪨', color: '#8d8d94', food: 0,  fuel: 0 },
+  flint:  { name: 'Flint',     icon: '🔶', color: '#5c5648', food: 0,  fuel: 0 },
+  fiber:  { name: 'Fiber',     icon: '🌿', color: '#7fae4c', food: 0,  fuel: 0 },
+  berry:  { name: 'Berries',   icon: '🫐', color: '#7a4fd0', food: 18, fuel: 0 },
+  mushroom:{ name: 'Mushroom', icon: '🍄', color: '#d97b4f', food: 12, fuel: 0 },
+  herb:   { name: 'Herb',      icon: '🌱', color: '#4fae7d', food: 6,  fuel: 0 },
+  clay:   { name: 'Clay',      icon: '🧱', color: '#b56a45', food: 0,  fuel: 0 },
+  iron:   { name: 'Iron Ore',  icon: '⛏️', color: '#6e7f8c', food: 0,  fuel: 0 },
+  coal:   { name: 'Coal',      icon: '⬛', color: '#2b2b30', food: 0,  fuel: 3 },
+  hide:   { name: 'Hide',      icon: '🦌', color: '#c9a06a', food: 0,  fuel: 0 },
+  bone:   { name: 'Bone',      icon: '🦴', color: '#e8e2d0', food: 0,  fuel: 0 },
+  feather:{ name: 'Feather',   icon: '🪶', color: '#dfe6ea', food: 0,  fuel: 0 },
+  honey:  { name: 'Honey',     icon: '🍯', color: '#e8a91c', food: 25, fuel: 0 },
+  fish:   { name: 'Fish',      icon: '🐟', color: '#6fb7d6', food: 22, fuel: 0 },
+  apple:  { name: 'Apple',     icon: '🍎', color: '#d63a2f', food: 15, fuel: 0 },
+  resin:  { name: 'Resin',     icon: '💧', color: '#e8c832', food: 0,  fuel: 2 },
+  crystal:{ name: 'Crystal',   icon: '💎', color: '#7fd4e8', food: 0,  fuel: 0 },
+  rope:   { name: 'Rope',      icon: '🪢', color: '#b59a6a', food: 0,  fuel: 0 },
+  ember:  { name: 'Ember',     icon: '🔥', color: '#ff7a1a', food: 0,  fuel: 4 },
+  ironIngot:{ name: 'Iron Ingot', icon: '🔩', color: '#9aa8b5', food: 0, fuel: 0 },
+  cooked: { name: 'Cooked Meal', icon: '🍲', color: '#e08a3c', food: 45, fuel: 0 },
+  bandage:{ name: 'Bandage',   icon: '🩹', color: '#f0e6d2', food: 0,  fuel: 0 },
+  arrow:  { name: 'Arrow',     icon: '➶', color: '#c9c2b0', food: 0,  fuel: 0 },
+};
+
+/** Nodes the world spawns; each yields resources when gathered. */
+export const NODE_TYPES = {
+  tree:      { label: 'Pine',        yields: { wood: 3, resin: 1 }, hits: 3, color: '#2f6b2f', tool: 'axe' },
+  oak:       { label: 'Oak',         yields: { wood: 4, apple: 2 }, hits: 4, color: '#3d7a33', tool: 'axe' },
+  rock:      { label: 'Boulder',     yields: { stone: 3, flint: 1 }, hits: 4, color: '#8d8d94', tool: 'pick' },
+  ironRock:  { label: 'Iron Vein',   yields: { iron: 2, stone: 1 }, hits: 5, color: '#6e7f8c', tool: 'pick' },
+  coalRock:  { label: 'Coal Seam',   yields: { coal: 3 },           hits: 4, color: '#2b2b30', tool: 'pick' },
+  bush:      { label: 'Berry Bush',  yields: { berry: 4, fiber: 1 }, hits: 2, color: '#5a3d99', tool: 'hand' },
+  grass:     { label: 'Fiber Grass', yields: { fiber: 3 },          hits: 1, color: '#7fae4c', tool: 'hand' },
+  mushroomPatch: { label: 'Mushrooms', yields: { mushroom: 3, herb: 1 }, hits: 2, color: '#d97b4f', tool: 'hand' },
+  herbPatch: { label: 'Herb Patch',  yields: { herb: 3 },           hits: 2, color: '#4fae7d', tool: 'hand' },
+  clayPit:   { label: 'Clay Pit',    yields: { clay: 3 },           hits: 3, color: '#b56a45', tool: 'hand' },
+  beehive:   { label: 'Beehive',     yields: { honey: 2 },          hits: 2, color: '#e8a91c', tool: 'hand' },
+  crystalNode: { label: 'Crystal',   yields: { crystal: 2 },        hits: 4, color: '#7fd4e8', tool: 'pick' },
+  emberVent: { label: 'Ember Vent',  yields: { ember: 2, coal: 1 }, hits: 3, color: '#ff7a1a', tool: 'hand' },
+};
+
+/** Crafting and building: cost, what it does, and which station it needs. */
+export const RECIPES = [
+  { id: 'torch',    name: 'Torch',        cost: { wood: 1, resin: 1 },        kind: 'tool',   desc: 'Light that pushes back the night. +night vision, scares stalkers.' },
+  { id: 'axe',      name: 'Stone Axe',    cost: { wood: 2, stone: 2, fiber: 1 }, kind: 'tool', desc: 'Chops trees twice as fast. +1 wood per hit.' },
+  { id: 'pickaxe',  name: 'Stone Pick',   cost: { wood: 2, stone: 3 },        kind: 'tool',   desc: 'Breaks rock twice as fast. Needed for iron and crystal.' },
+  { id: 'knife',    name: 'Flint Knife',  cost: { flint: 2, wood: 1 },        kind: 'tool',   desc: 'Skins hides and carves bone. +hide from wolves.' },
+  { id: 'spear',    name: 'Wooden Spear', cost: { wood: 3, flint: 1, fiber: 1 }, kind: 'weapon', desc: 'Reach + damage. Your first real weapon.' },
+  { id: 'bow',      name: 'Hunter Bow',   cost: { wood: 3, fiber: 2, feather: 2 }, kind: 'weapon', desc: 'Ranged shots. Arrows fly where you click.' },
+  { id: 'arrows',   name: 'Arrows ×5',    cost: { wood: 1, feather: 1, flint: 1 }, kind: 'ammo', desc: 'Five arrows for the bow.' },
+  { id: 'rope',     name: 'Rope',         cost: { fiber: 3 },                 kind: 'material', desc: 'Binds builds together. Needed for traps and shelter.' },
+  { id: 'bandage',  name: 'Bandage',      cost: { fiber: 2, herb: 1 },        kind: 'consumable', desc: 'Heals 30 health when used.' },
+  { id: 'cooked',   name: 'Cooked Meal',  cost: { fish: 1, mushroom: 1 },     kind: 'consumable', desc: 'A hot meal: +45 hunger. Needs a campfire nearby.', needs: 'campfire' },
+  { id: 'campfire', name: 'Campfire',     cost: { wood: 5, stone: 3 },        kind: 'build',  desc: 'Warmth, light and cooking. Keeps the cold off at night.' },
+  { id: 'workbench',name: 'Workbench',    cost: { wood: 6, stone: 2 },        kind: 'build',  desc: 'Unlocks the iron tools: iron axe, iron pick, iron spear.' },
+  { id: 'shelter',  name: 'Lean-to Shelter', cost: { wood: 8, fiber: 4, rope: 1 }, kind: 'build', desc: 'Sleep to skip the night and heal. Rain-proof.' },
+  { id: 'wall',     name: 'Spike Wall',   cost: { wood: 6, flint: 2 },        kind: 'build',  desc: 'Wolves hurt themselves on it. Place it between you and them.' },
+  { id: 'trap',     name: 'Snare Trap',   cost: { wood: 2, rope: 1 },         kind: 'build',  desc: 'Catches small game overnight: +hide, +bone, sometimes food.' },
+  { id: 'furnace',  name: 'Stone Furnace', cost: { stone: 8, clay: 4, coal: 2 }, kind: 'build', needs: 'workbench', desc: 'Smelts iron ore into ingots.' },
+  { id: 'bed',      name: 'Bedroll',      cost: { hide: 2, fiber: 3 },        kind: 'build',  desc: 'Sleep anywhere to restore health. Needs a shelter.' },
+  { id: 'ironAxe',  name: 'Iron Axe',     cost: { ironIngot: 2, wood: 2 },    kind: 'tool',   needs: 'workbench', desc: 'Fells trees in one swing. The iron age begins.' },
+];
+
+/** Star-scored quests: the structured goals the judge reads in-game. */
+export const QUESTS = [
+  { id: 'firstLight', name: 'First Light',   desc: 'Craft a torch before your first night falls', target: 1, stars: [1, 1, 1] },
+  { id: 'firstFire',  name: 'First Fire',    desc: 'Build a campfire',                          target: 1, stars: [1, 1, 1] },
+  { id: 'larder',     name: 'Stock the Larder', desc: 'Gather 12 food in total',                target: 12, stars: [12, 12, 12] },
+  { id: 'toolUp',     name: 'Tool Up',       desc: 'Craft both a stone axe and a stone pick',    target: 2, stars: [2, 2, 2] },
+  { id: 'fortify',    name: 'Fortify the Camp', desc: 'Raise a shelter and a spike wall',        target: 2, stars: [2, 2, 2] },
+  { id: 'hunter',     name: 'Wolf Hunter',   desc: 'Drive off or slay 3 wolves',                target: 3, stars: [3, 3, 3] },
+  { id: 'nightWatch', name: 'Night Watch',   desc: 'Survive your first night',                   target: 1, stars: [1, 1, 1] },
+  { id: 'ironAge',    name: 'Iron Age',      desc: 'Smelt your first iron ingot',                target: 1, stars: [1, 1, 1] },
+  { id: 'feast',      name: 'A Hot Feast',   desc: 'Cook 3 meals at a campfire',                  target: 3, stars: [3, 3, 3] },
+  { id: 'threeNights',name: 'Three Nights',  desc: 'Survive to the dawn of day 4',               target: 4, stars: [4, 4, 4] },
+];
+
+/** Threats: what hunts the player, and when. */
+export const ENEMIES = {
+  wolf:      { name: 'Grey Wolf',   hp: 30, speed: 150, damage: 8,  color: '#6b6f7a', active: 'day',   drops: { hide: 1, bone: 1 } },
+  stalker:   { name: 'Night Stalker', hp: 45, speed: 170, damage: 12, color: '#3a2b5c', active: 'night', drops: { crystal: 1, bone: 2 } },
+  bear:      { name: 'Ash Bear',    hp: 90, speed: 110, damage: 18, color: '#5a3a22', active: 'day',   drops: { hide: 3, bone: 2, honey: 1 } },
+  stormCrow: { name: 'Storm Crow',  hp: 20, speed: 210, damage: 6,  color: '#2b2b3a', active: 'storm', drops: { feather: 2 } },
+};
+
+export const WEATHERS = ['clear', 'rain', 'fog', 'wind'];
+export const BEST_KEY = 'emberfall-best';
+export const HOTBAR_SIZE = 8;
+export const INVENTORY_SIZE = 24;

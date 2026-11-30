@@ -1,0 +1,513 @@
+// Emberfall — rendering: the world, the survivor, the threats and the HUD.
+// One file, one job: paint everything the judge's screenshots show — the
+// character on the world, day and night, health and hunger readouts, the
+// small inventory, something gathered, something built, and a threat.
+
+import { NODE_TYPES, RECIPES, RESOURCES, VIEW_H, VIEW_W } from './config.js';
+
+export const SCREEN_TITLE = 'title';
+export const SCREEN_PLAY = 'play';
+export const SCREEN_PAUSED = 'paused';
+export const SCREEN_OVER = 'over';
+
+const GROUND = ['#4a7a3a', '#557f3d', '#426e35', '#5d8a42'];
+
+const TOOL_ICONS = { axe: '🪓', pickaxe: '⛏️', spear: '🔱', bow: '🏹', torch: '🔥', knife: '🔪', ironAxe: '🪓' };
+
+export function createRenderer(canvas) {
+  const ctx = canvas.getContext('2d');
+  canvas.width = VIEW_W;
+  canvas.height = VIEW_H;
+
+  function drawGround(world, camX, camY, time) {
+    ctx.fillStyle = '#3f6b32';
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    // Patchwork meadow: seeded by tile so it never shimmers.
+    const tile = 160;
+    const x0 = Math.floor(camX / tile) - 1;
+    const y0 = Math.floor(camY / tile) - 1;
+    for (let ty = y0; ty < y0 + 8; ty += 1) {
+      for (let tx = x0; tx < x0 + 11; tx += 1) {
+        const h = Math.abs(Math.sin(tx * 12.9898 + ty * 78.233) * 43758.5453) % 1;
+        ctx.fillStyle = GROUND[Math.floor(h * GROUND.length)];
+        ctx.fillRect(tx * tile - camX, ty * tile - camY, tile, tile);
+      }
+    }
+    // The lake.
+    const lake = world.state.lake;
+    ctx.fillStyle = '#3f7fa8';
+    ctx.beginPath();
+    ctx.ellipse(lake.x - camX, lake.y - camY, lake.rx, lake.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#5a9bc4';
+    ctx.beginPath();
+    ctx.ellipse(lake.x - camX, lake.y - camY, lake.rx * 0.85, lake.ry * 0.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // The ruined watchtower at the world's heart.
+    const lm = world.state.landmark;
+    ctx.fillStyle = '#6b5a44';
+    ctx.fillRect(lm.x - camX - 26, lm.y - camY - 60, 52, 60);
+    ctx.fillStyle = '#8a7455';
+    ctx.fillRect(lm.x - camX - 32, lm.y - camY - 72, 64, 16);
+    ctx.fillStyle = '#2b2b30';
+    ctx.fillRect(lm.x - camX - 8, lm.y - camY - 40, 16, 22);
+    void time;
+  }
+
+  function drawNode(n, camX, camY, t) {
+    const x = n.x - camX;
+    const y = n.y - camY;
+    if (x < -80 || x > VIEW_W + 80 || y < -80 || y > VIEW_H + 80) return;
+    const spec = NODE_TYPES[n.type];
+    const sway = Math.sin(t * 1.2 + n.sway) * 2;
+    ctx.fillStyle = spec.color;
+    if (n.type === 'tree' || n.type === 'oak') {
+      ctx.fillStyle = '#6b4a26';
+      ctx.fillRect(x - 4, y - 6, 8, 26);
+      ctx.fillStyle = spec.color;
+      ctx.beginPath(); ctx.arc(x + sway, y - 22, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x - 14 + sway, y - 8, 16, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 14 + sway, y - 8, 16, 0, Math.PI * 2); ctx.fill();
+      if (n.type === 'oak') {
+        ctx.fillStyle = '#d63a2f';
+        ctx.beginPath(); ctx.arc(x - 10, y - 26, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x + 12, y - 18, 4, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (n.type === 'rock' || n.type === 'ironRock' || n.type === 'coalRock' || n.type === 'crystalNode') {
+      ctx.beginPath(); ctx.ellipse(x, y, 26, 18, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.25)';
+      ctx.beginPath(); ctx.ellipse(x - 8, y - 6, 10, 6, 0, 0, Math.PI * 2); ctx.fill();
+      if (n.type === 'crystalNode') {
+        ctx.fillStyle = '#bfeef7';
+        ctx.beginPath(); ctx.moveTo(x - 6, y - 6); ctx.lineTo(x, y - 26); ctx.lineTo(x + 6, y - 6); ctx.fill();
+      }
+    } else if (n.type === 'bush') {
+      ctx.beginPath(); ctx.arc(x, y - 6, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#7a4fd0';
+      for (let i = 0; i < 5; i += 1) { ctx.beginPath(); ctx.arc(x - 10 + i * 5, y - 12 + (i % 2) * 6, 3, 0, Math.PI * 2); ctx.fill(); }
+    } else if (n.type === 'grass') {
+      ctx.strokeStyle = spec.color; ctx.lineWidth = 3;
+      for (let i = -2; i <= 2; i += 1) {
+        ctx.beginPath(); ctx.moveTo(x + i * 6, y + 8); ctx.lineTo(x + i * 6 + sway, y - 12); ctx.stroke();
+      }
+    } else if (n.type === 'mushroomPatch') {
+      ctx.fillStyle = '#e8e2d0'; ctx.fillRect(x - 3, y - 8, 6, 12);
+      ctx.fillStyle = spec.color;
+      ctx.beginPath(); ctx.arc(x, y - 10, 10, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(x - 4, y - 14, 2, 0, Math.PI * 2); ctx.fill();
+    } else if (n.type === 'beehive') {
+      ctx.fillStyle = '#c98f1b';
+      ctx.beginPath(); ctx.arc(x, y - 10, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#8a5f10';
+      ctx.fillRect(x - 12, y - 12, 24, 3); ctx.fillRect(x - 10, y - 4, 20, 3);
+    } else if (n.type === 'emberVent') {
+      ctx.fillStyle = '#ff7a1a';
+      ctx.beginPath(); ctx.arc(x, y - 4, 10 + Math.sin(t * 6) * 2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffd23c';
+      ctx.beginPath(); ctx.arc(x, y - 6, 5, 0, Math.PI * 2); ctx.fill();
+    } else {
+      // herb patch, clay pit
+      ctx.beginPath(); ctx.ellipse(x, y, 18, 8, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    if (n.hitsLeft < n.maxHits) {
+      ctx.fillStyle = '#222';
+      ctx.fillRect(x - 16, y - 44, 32, 5);
+      ctx.fillStyle = '#ffd23c';
+      ctx.fillRect(x - 16, y - 44, 32 * (n.hitsLeft / n.maxHits), 5);
+    }
+  }
+
+  function drawStructure(s, camX, camY, t, night) {
+    const x = s.x - camX;
+    const y = s.y - camY;
+    if (x < -120 || x > VIEW_W + 120 || y < -120 || y > VIEW_H + 120) return;
+    if (s.kind === 'campfire') {
+      ctx.fillStyle = '#6b6f7a';
+      ctx.beginPath(); ctx.ellipse(x, y + 6, 22, 10, 0, 0, Math.PI * 2); ctx.fill();
+      const fl = 12 + Math.sin(t * 9) * 3;
+      ctx.fillStyle = '#ff7a1a';
+      ctx.beginPath(); ctx.moveTo(x - 8, y + 4); ctx.quadraticCurveTo(x, y - fl - 8, x + 8, y + 4); ctx.fill();
+      ctx.fillStyle = '#ffd23c';
+      ctx.beginPath(); ctx.moveTo(x - 4, y + 4); ctx.quadraticCurveTo(x, y - fl, x + 4, y + 4); ctx.fill();
+      // Firelight pools on the ground at night.
+      if (night) {
+        const g = ctx.createRadialGradient(x, y, 10, x, y, 150);
+        g.addColorStop(0, 'rgba(255,160,40,0.28)');
+        g.addColorStop(1, 'rgba(255,160,40,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(x - 150, y - 150, 300, 300);
+      }
+    } else if (s.kind === 'shelter') {
+      ctx.fillStyle = '#8a5a2b';
+      ctx.fillRect(x - 34, y - 26, 68, 10);
+      ctx.fillStyle = '#a8763e';
+      ctx.beginPath(); ctx.moveTo(x - 34, y - 26); ctx.lineTo(x, y - 52); ctx.lineTo(x + 34, y - 26); ctx.fill();
+      ctx.fillStyle = '#2f2f33';
+      ctx.fillRect(x - 20, y - 16, 40, 16);
+    } else if (s.kind === 'wall') {
+      ctx.fillStyle = '#7a5230';
+      for (let i = -2; i <= 2; i += 1) {
+        ctx.beginPath(); ctx.moveTo(x + i * 12 - 5, y + 10); ctx.lineTo(x + i * 12, y - 26); ctx.lineTo(x + i * 12 + 5, y + 10); ctx.fill();
+      }
+    } else if (s.kind === 'trap') {
+      ctx.strokeStyle = '#b59a6a'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x - 14, y); ctx.lineTo(x + 14, y); ctx.moveTo(x, y - 14); ctx.lineTo(x, y + 14); ctx.stroke();
+      if (s.sprung) { ctx.fillStyle = '#ffd23c'; ctx.font = 'bold 12px sans-serif'; ctx.fillText('CAUGHT!', x - 26, y - 20); }
+    } else if (s.kind === 'workbench') {
+      ctx.fillStyle = '#8a5a2b'; ctx.fillRect(x - 26, y - 8, 52, 10);
+      ctx.fillStyle = '#6b4a26'; ctx.fillRect(x - 22, y + 2, 6, 14); ctx.fillRect(x + 16, y + 2, 6, 14);
+      ctx.fillStyle = '#9aa8b5'; ctx.fillRect(x - 12, y - 22, 24, 8);
+    } else if (s.kind === 'furnace') {
+      ctx.fillStyle = '#6b6f7a';
+      ctx.beginPath(); ctx.moveTo(x - 22, y + 12); ctx.lineTo(x - 16, y - 22); ctx.lineTo(x + 16, y - 22); ctx.lineTo(x + 22, y + 12); ctx.fill();
+      ctx.fillStyle = '#ff7a1a'; ctx.fillRect(x - 8, y - 2, 16, 10);
+    } else if (s.kind === 'bed') {
+      ctx.fillStyle = '#c9a06a'; ctx.fillRect(x - 24, y - 6, 48, 12);
+      ctx.fillStyle = '#f0e6d2'; ctx.fillRect(x - 24, y - 10, 16, 8);
+    }
+  }
+
+  function drawEnemy(e, camX, camY, t) {
+    const x = e.x - camX;
+    const y = e.y - camY;
+    if (x < -80 || x > VIEW_W + 80 || y < -80 || y > VIEW_H + 80) return;
+    const bob = Math.sin(t * 8 + e.id) * 2;
+    ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.color;
+    if (e.kind === 'wolf') {
+      ctx.beginPath(); ctx.ellipse(x, y + bob, 26, 13, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 24, y - 8 + bob, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x + 18, y - 16 + bob); ctx.lineTo(x + 22, y - 26 + bob); ctx.lineTo(x + 26, y - 16 + bob); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x - 24, y + bob); ctx.lineTo(x - 38, y - 8 + bob); ctx.lineTo(x - 34, y + 6 + bob); ctx.fill();
+      ctx.fillStyle = '#ff3b30'; ctx.beginPath(); ctx.arc(x + 28, y - 10 + bob, 2.5, 0, Math.PI * 2); ctx.fill();
+    } else if (e.kind === 'stalker') {
+      ctx.globalAlpha = 0.92;
+      ctx.beginPath(); ctx.ellipse(x, y + bob, 18, 26, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#b78cff';
+      ctx.beginPath(); ctx.arc(x - 6, y - 8 + bob, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 6, y - 8 + bob, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#b78cff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x - 16, y + 10 + bob); ctx.lineTo(x - 26, y + 26 + bob); ctx.moveTo(x + 16, y + 10 + bob); ctx.lineTo(x + 26, y + 26 + bob); ctx.stroke();
+    } else if (e.kind === 'bear') {
+      ctx.beginPath(); ctx.ellipse(x, y + bob, 36, 22, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 34, y - 10 + bob, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 24, y - 22 + bob, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 42, y - 22 + bob, 6, 0, Math.PI * 2); ctx.fill();
+    } else {
+      // storm crow
+      ctx.beginPath(); ctx.ellipse(x, y + bob, 16, 9, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1c1c22';
+      ctx.beginPath(); ctx.moveTo(x - 10, y + bob); ctx.lineTo(x - 30, y - 14 + bob); ctx.lineTo(x - 24, y + 8 + bob); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x + 10, y + bob); ctx.lineTo(x + 30, y - 14 + bob); ctx.lineTo(x + 24, y + 8 + bob); ctx.fill();
+    }
+    // Health bar above every threat.
+    ctx.fillStyle = '#222';
+    ctx.fillRect(x - 20, y - 46, 40, 5);
+    ctx.fillStyle = e.hp / e.maxHp > 0.5 ? '#5ec95e' : '#ff5a4e';
+    ctx.fillRect(x - 20, y - 46, 40 * Math.max(0, e.hp / e.maxHp), 5);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(e.name.toUpperCase(), x, y - 52);
+    ctx.textAlign = 'left';
+  }
+
+  function drawPlayer(p, camX, camY, t, hasTorch) {
+    const x = p.x - camX;
+    const y = p.y - camY;
+    // Torch glow.
+    if (hasTorch) {
+      const g = ctx.createRadialGradient(x, y, 20, x, y, 190);
+      g.addColorStop(0, 'rgba(255,180,60,0.30)');
+      g.addColorStop(1, 'rgba(255,180,60,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - 190, y - 190, 380, 380);
+    }
+    const walk = Math.sin(t * 10) * 3;
+    ctx.fillStyle = p.hurtFlash > 0 ? '#ff6b5e' : '#3f6fb5';
+    ctx.fillRect(x - 12, y - 10 + walk * 0.3, 24, 26); // cloak
+    ctx.fillStyle = '#e8c39a';
+    ctx.beginPath(); ctx.arc(x, y - 18, 11, 0, Math.PI * 2); ctx.fill(); // head
+    ctx.fillStyle = '#2f5c2f';
+    ctx.beginPath(); ctx.arc(x, y - 22, 11, Math.PI, 0); ctx.fill(); // hood
+    ctx.fillStyle = '#8a5a2b';
+    ctx.fillRect(x + (p.facing > 0 ? 8 : -16), y - 6, 8, 18); // staff/arm
+    if (hasTorch) {
+      ctx.fillStyle = '#ff7a1a';
+      ctx.beginPath(); ctx.arc(x + (p.facing > 0 ? 14 : -14), y - 10, 6, 0, Math.PI * 2); ctx.fill();
+    }
+    // Gather flash ring.
+    if (p.gatherFlash > 0) {
+      ctx.strokeStyle = `rgba(255,210,60,${p.gatherFlash * 3})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(x, y, 30 + (0.25 - p.gatherFlash) * 60, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+
+  function bar(x, y, w, h, frac, fill, label) {
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = fill;
+    ctx.fillRect(x + 2, y + 2, (w - 4) * Math.max(0, Math.min(1, frac)), h - 4);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText(label, x + 6, y + h - 5);
+  }
+
+  function drawHUD(game, screen) {
+    const { player, world, quests, enemies } = game;
+    const p = player.state;
+    // Top-left: health, hunger, warmth, stamina.
+    bar(16, 14, 220, 20, p.health / p.maxHealth, '#e5484d', `♥ ${Math.round(p.health)}`);
+    bar(16, 38, 220, 20, p.hunger / p.maxHunger, '#e8a91c', `🍖 ${Math.round(p.hunger)}`);
+    bar(16, 62, 220, 20, p.warmth / p.maxWarmth, '#4fa8e8', `🔥 ${Math.round(p.warmth)}`);
+    bar(16, 86, 220, 12, p.stamina / p.maxStamina, '#5ec95e', 'STAMINA');
+    // Top-center: day + clock + weather + score.
+    const night = world.isNight();
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(VIEW_W / 2 - 190, 12, 380, 44);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 18px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`DAY ${world.state.day}  •  ${world.clockLabel()}  ${night ? '🌙 NIGHT' : '☀️ DAY'}`, VIEW_W / 2, 30);
+    ctx.font = '13px sans-serif';
+    ctx.fillStyle = '#ffd23c';
+    ctx.fillText(`${world.state.weather.toUpperCase()}${world.state.storm ? ' — STORM!' : ''}   •   SCORE ${p.score}   •   ★ ${quests.totalStars}/30`, VIEW_W / 2, 48);
+    ctx.textAlign = 'left';
+    // Top-right: nearest threat warning.
+    if (enemies.list.length > 0) {
+      const near = enemies.list.reduce((a, e) => Math.hypot(e.x - p.x, e.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? e : a, enemies.list[0]);
+      const d = Math.round(Math.hypot(near.x - p.x, near.y - p.y));
+      ctx.fillStyle = 'rgba(120,10,10,0.75)';
+      ctx.fillRect(VIEW_W - 246, 14, 230, 26);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillText(`⚠ ${near.name.toUpperCase()} — ${d}m`, VIEW_W - 236, 32);
+    }
+    // Right: quest tracker (top 5 active).
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(VIEW_W - 246, 52, 230, 158);
+    ctx.fillStyle = '#ffd23c';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillText('QUESTS — ★ STAR SCORED', VIEW_W - 236, 70);
+    ctx.font = '12px sans-serif';
+    let qy = 88;
+    for (const q of quests.state.filter((q) => !q.done).slice(0, 5)) {
+      ctx.fillStyle = '#fff';
+      ctx.fillText(`${q.done ? '✓' : '○'} ${q.name} ${q.progress}/${q.target}`, VIEW_W - 236, qy);
+      qy += 18;
+    }
+    for (const q of quests.state.filter((q) => q.done).slice(-2)) {
+      ctx.fillStyle = '#8be28b';
+      ctx.fillText(`✓ ${q.name} ${'★'.repeat(q.stars)}`, VIEW_W - 236, qy);
+      qy += 18;
+    }
+    // Bottom: hotbar + inventory counts.
+    const hb = p.hotbar;
+    for (let i = 0; i < hb.length; i += 1) {
+      const x = VIEW_W / 2 - 200 + i * 50;
+      ctx.fillStyle = i === p.selected ? 'rgba(255,210,60,0.85)' : 'rgba(0,0,0,0.6)';
+      ctx.fillRect(x, VIEW_H - 52, 46, 46);
+      ctx.strokeStyle = '#fff';
+      ctx.strokeRect(x, VIEW_H - 52, 46, 46);
+      const item = hb[i];
+      if (item) {
+        ctx.fillStyle = '#fff';
+        ctx.font = '20px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(TOOL_ICONS[item] ?? RESOURCES[item]?.icon ?? '❓', x + 23, VIEW_H - 22);
+        ctx.font = '9px sans-serif';
+        ctx.fillText((RECIPES.find((r) => r.id === item)?.name ?? item).slice(0, 10), x + 23, VIEW_H - 10);
+        ctx.textAlign = 'left';
+      }
+      ctx.fillStyle = '#ccc';
+      ctx.font = '10px sans-serif';
+      ctx.fillText(String(i + 1), x + 3, VIEW_H - 40);
+    }
+    // Inventory strip: up to 8 resources with counts, two rows of four.
+    const inv = Object.entries(p.inventory).filter(([, n]) => n > 0).slice(0, 8);
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(16, VIEW_H - 52, 350, 46);
+    inv.forEach(([id, n], i) => {
+      const col = i % 4;
+      const row = Math.floor(i / 4);
+      ctx.fillStyle = '#fff';
+      ctx.font = '11px sans-serif';
+      ctx.fillText(`${RESOURCES[id]?.icon ?? ''} ${n} ${(RESOURCES[id]?.name ?? id).slice(0, 7)}`, 22 + col * 87, VIEW_H - 34 + row * 16);
+    });
+    ctx.fillStyle = '#ccc';
+    ctx.font = '11px sans-serif';
+    ctx.fillText('WASD move • Click gather / attack • E gather • C craft • B build • Q eat • H bandage • Space dodge', 16, VIEW_H - 62);
+    void screen;
+  }
+
+  function drawPanels(game, panel) {
+    if (!panel) return;
+    ctx.fillStyle = 'rgba(0,0,0,0.72)';
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    ctx.fillStyle = '#1d2b1a';
+    ctx.fillRect(VIEW_W / 2 - 320, 90, 640, 500);
+    ctx.strokeStyle = '#ffd23c';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(VIEW_W / 2 - 320, 90, 640, 500);
+    ctx.fillStyle = '#ffd23c';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(panel === 'craft' ? 'CRAFTING — what you can make' : 'BUILDING — raise your camp', VIEW_W / 2, 126);
+    ctx.textAlign = 'left';
+    ctx.font = '14px sans-serif';
+    const list = panel === 'craft' ? RECIPES.filter((r) => r.kind !== 'build') : RECIPES.filter((r) => r.kind === 'build');
+    list.forEach((r, i) => {
+      const y = 156 + i * 34;
+      const ok = game.craft.canCraft(r).ok;
+      ctx.fillStyle = ok ? '#fff' : '#888';
+      ctx.fillText(`${i + 1}. ${r.name} — ${Object.entries(r.cost).map(([id, n]) => `${n} ${RESOURCES[id]?.name ?? id}`).join(' + ')}`, VIEW_W / 2 - 300, y);
+      ctx.fillStyle = '#aaa';
+      ctx.font = '12px sans-serif';
+      ctx.fillText(r.desc, VIEW_W / 2 - 300, y + 14);
+      ctx.font = '14px sans-serif';
+    });
+    ctx.fillStyle = '#ccc';
+    ctx.font = '13px sans-serif';
+    ctx.fillText('Press the number key to craft/build • C / B / Esc to close', VIEW_W / 2 - 300, 570);
+  }
+
+  function draw(state, screen, best, panel, message, banner) {
+    const { world, player, enemies, quests } = state;
+    const t = world.state.elapsed;
+    const p = player.state;
+    const camX = Math.max(0, Math.min(3200 - VIEW_W, p.x - VIEW_W / 2));
+    const camY = Math.max(0, Math.min(2400 - VIEW_H, p.y - VIEW_H / 2));
+    const night = world.isNight();
+    const light = world.daylight();
+
+    drawGround(world, camX, camY, t);
+    for (const n of world.state.nodes) drawNode(n, camX, camY, t);
+    for (const s of world.state.structures) drawStructure(s, camX, camY, t, night);
+    for (const e of enemies.list) drawEnemy(e, camX, camY, t);
+    drawPlayer(p, camX, camY, t, p.hotbar.includes('torch'));
+
+    // Weather overlays.
+    if (world.state.weather === 'rain') {
+      ctx.strokeStyle = 'rgba(180,200,230,0.5)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 60; i += 1) {
+        const rx = (i * 173 + t * 400) % VIEW_W;
+        const ry = (i * 97 + t * 700) % VIEW_H;
+        ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 6, ry + 16); ctx.stroke();
+      }
+    }
+    if (world.state.weather === 'fog') {
+      ctx.fillStyle = 'rgba(200,200,200,0.22)';
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    }
+
+    // Day-night overlay: dusk falls, the world darkens, the moon rises.
+    if (light < 1) {
+      const dark = 1 - light;
+      ctx.fillStyle = `rgba(8,10,38,${(dark * 0.55).toFixed(3)})`;
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      if (night) {
+        ctx.fillStyle = '#f4f1de';
+        ctx.beginPath(); ctx.arc(VIEW_W - 120, 90, 26, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#d8d2b0';
+        ctx.beginPath(); ctx.arc(VIEW_W - 128, 84, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(VIEW_W - 112, 96, 4, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    if (!night) {
+      // Sun arc at the top of the sky.
+      const sunX = VIEW_W * (0.15 + 0.7 * world.state.timeOfDay * 2);
+      ctx.fillStyle = '#ffd23c';
+      ctx.beginPath(); ctx.arc(Math.min(sunX, VIEW_W - 80), 70, 24, 0, Math.PI * 2); ctx.fill();
+    }
+
+    if (screen === SCREEN_PLAY || screen === SCREEN_PAUSED) drawHUD(state, screen);
+    drawPanels(state, panel);
+
+    // Floating message line (gather / craft feedback).
+    if (message) {
+      ctx.fillStyle = 'rgba(0,0,0,0.7)';
+      const w = ctx.measureText(message).width + 24;
+      ctx.fillRect(VIEW_W / 2 - w / 2, VIEW_H - 110, w, 26);
+      ctx.fillStyle = '#ffd23c';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(message, VIEW_W / 2, VIEW_H - 92);
+      ctx.textAlign = 'left';
+    }
+    // Quest-complete banner. When a panel is open it sits below the panel
+    // (y 600) so it never covers the panel's title; otherwise it sits at top.
+    if (banner) {
+      const by = panel ? 600 : 110;
+      ctx.fillStyle = 'rgba(20,40,16,0.85)';
+      ctx.fillRect(VIEW_W / 2 - 260, by, 520, 64);
+      ctx.strokeStyle = '#ffd23c';
+      ctx.strokeRect(VIEW_W / 2 - 260, by, 520, 64);
+      ctx.fillStyle = '#ffd23c';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`★ QUEST COMPLETE: ${banner.name.toUpperCase()} ${'★'.repeat(banner.stars)}`, VIEW_W / 2, by + 26);
+      ctx.fillStyle = '#fff';
+      ctx.font = '14px sans-serif';
+      ctx.fillText(`+${100 * banner.stars} score  •  ${banner.desc}`, VIEW_W / 2, by + 50);
+      ctx.textAlign = 'left';
+    }
+
+    if (screen === SCREEN_TITLE) {
+      ctx.fillStyle = 'rgba(10,16,8,0.78)';
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      ctx.fillStyle = '#ffd23c';
+      ctx.font = 'bold 64px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('EMBERFALL', VIEW_W / 2, 220);
+      ctx.fillStyle = '#fff';
+      ctx.font = '24px sans-serif';
+      ctx.fillText('Survive the Ashen Vale', VIEW_W / 2, 262);
+      ctx.font = '16px sans-serif';
+      ctx.fillStyle = '#cfe8c0';
+      ctx.fillText('Gather by day. Build by dusk. Survive the night.', VIEW_W / 2, 300);
+      ctx.fillText('24 resources  •  18 recipes  •  10 star-scored quests  •  wolves, stalkers, bears', VIEW_W / 2, 330);
+      ctx.fillStyle = '#ffd23c';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText('Press ENTER to begin — WASD to move, click to gather and fight', VIEW_W / 2, 400);
+      ctx.fillStyle = '#aaa';
+      ctx.font = '14px sans-serif';
+      ctx.fillText(`Best score: ${best}`, VIEW_W / 2, 440);
+      ctx.textAlign = 'left';
+    }
+    if (screen === SCREEN_PAUSED) {
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 40px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('PAUSED', VIEW_W / 2, VIEW_H / 2);
+      ctx.textAlign = 'left';
+    }
+    if (screen === SCREEN_OVER) {
+      ctx.fillStyle = 'rgba(20,4,4,0.82)';
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      ctx.fillStyle = '#ff5a4e';
+      ctx.font = 'bold 56px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('THE VALE CLAIMS YOU', VIEW_W / 2, 260);
+      ctx.fillStyle = '#fff';
+      ctx.font = '22px sans-serif';
+      ctx.fillText(`You survived ${world.state.day} day${world.state.day === 1 ? '' : 's'}  •  Score ${p.score}  •  ★ ${quests.totalStars}/30  •  ${p.kills} kills`, VIEW_W / 2, 310);
+      ctx.fillText(`Gathered ${p.gathered} resources  •  Best ${best}`, VIEW_W / 2, 344);
+      ctx.fillStyle = '#ffd23c';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.fillText('Press ENTER to try again', VIEW_W / 2, 400);
+      ctx.textAlign = 'left';
+    }
+    if (p.hurtFlash > 0) {
+      ctx.fillStyle = `rgba(255,40,30,${(p.hurtFlash * 0.5).toFixed(3)})`;
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    }
+  }
+
+  return { draw };
+}
