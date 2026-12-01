@@ -93,6 +93,14 @@ export function createWorld(random) {
     }
   }
 
+  function addNode(type, x, y) {
+    // Stage a node at a chosen spot (screenshots only): the world still
+    // grows the same kinds by itself; this just picks what is in frame.
+    const n = { id: id++, type, x, y, hitsLeft: NODE_TYPES[type].hits, maxHits: NODE_TYPES[type].hits, sway: 0 };
+    nodes.push(n);
+    return n;
+  }
+
   function nearestNode(x, y, maxDist, tool) {
     let best = null;
     let bestD = maxDist;
@@ -130,5 +138,5 @@ export function createWorld(random) {
 
   function setDayLength(seconds) { state.dayLength = seconds; }
 
-  return { state, step, isNight, daylight, clockLabel, nearestNode, nearestStructure, addStructure, inLake, setDayLength };
+  return { state, step, isNight, daylight, clockLabel, nearestNode, nearestStructure, addStructure, addNode, inLake, setDayLength };
 }

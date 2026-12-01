@@ -36,6 +36,12 @@ function shotDay(game) {
   place(world, 'campfire', 1560, 1130);
   place(world, 'shelter', 1700, 1100);
   place(world, 'wall', 1480, 1260);
+  // Rev3's new content, in the cover frame: the watchtower stands, and the
+  // new snowberry, spring and obsidian nodes grow by the camp.
+  place(world, 'watchtower', 1850, 1000);
+  world.addNode('snowberryBush', 1500, 1380);
+  world.addNode('spring', 1700, 1380);
+  world.addNode('obsidianRock', 1330, 1420);
   foe(enemies, 'wolf', 1760, 1300);
   foe(enemies, 'wolf', 1450, 1050);
   // A third wolf far from the second: name tags must never collide.
@@ -51,6 +57,7 @@ function shotDay(game) {
   quests.state[2].progress = 9;
   quests.state[3].done = true; quests.state[3].stars = 3; quests.state[3].progress = 2;
   quests.state[4].done = true; quests.state[4].stars = 3; quests.state[4].progress = 2;
+  quests.state[16].done = true; quests.state[16].stars = 3; quests.state[16].progress = 1; // High Watch: the tower stands
   player.state.fishCaught = 2;
   quests.state[10].progress = 2; // First Catch: 2/3 fish
   return { screen: SCREEN_PLAY, best: 340, panel: null, message: 'Oak cleared! +4 wood, +2 apple', banner: null };
