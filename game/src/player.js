@@ -26,6 +26,9 @@ export function createPlayer(x, y) {
     boarKills: 0,
     teasBrewed: 0,
     embersGathered: 0,
+    wardenKills: 0, // Ember Wardens slain (day 5+ boss)
+    dishesCooked: 0, // hot dishes cooked at a campfire (meals, jam, soup)
+    coat: false, // Warm Coat worn: the cold bites half as hard
     scoreMult: 1, // a mode may pay double (Ember Rush) or x1.5 (Hard Frost)
     coldMult: 1, // a mode may make the cold bite harder (Hard Frost: x2)
     spawnBonus: 0, // a mode may send more hunters

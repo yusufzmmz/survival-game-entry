@@ -131,12 +131,14 @@ function runGame() {
         if (made) audio.craft();
       }
       // Click a row to craft it too — the only way to reach rows past key 9.
+      // Panel geometry (see render.js drawPanels): rows start at y 146, 40px
+      // apart, 11 rows a column; a second column starts past x 640.
       const mouse = input.mouse();
       if (input.takeClick()) {
         const twoCol = list.length > 10;
         const col = twoCol && mouse.x > 640 ? 1 : 0;
-        const row = Math.floor((mouse.y - 140) / 44);
-        const idx = col * 9 + row;
+        const row = Math.floor((mouse.y - 146) / 40);
+        const idx = col * 11 + row;
         if (row >= 0 && idx >= 0 && idx < list.length) {
           const made = craft.craft(list[idx].id);
           if (made) audio.craft();
@@ -175,7 +177,9 @@ function runGame() {
     const inShelter = world.nearestStructure(p.x, p.y, 'shelter', 90) != null;
     world.step(dt);
     enemies.update(dt, player, world);
-    player.tick(dt, night, nearFire, inShelter, world.state.weather === 'rain', p.coldMult);
+    // The Warm Coat halves the cold's bite; snow chills like rain.
+    const cold = p.coldMult * (p.coat ? 0.5 : 1);
+    player.tick(dt, night, nearFire, inShelter, world.state.weather === 'rain' || world.state.weather === 'snow', cold);
     quests.update(player, world);
     const banner = quests.banner();
     if (banner) audio.quest();

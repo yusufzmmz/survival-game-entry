@@ -30,7 +30,8 @@ export function createEnemies(random) {
       const a = random.range(0, Math.PI * 2);
       const d = random.range(520, 700);
       let kind;
-      if (world.state.weather === 'emberfall' && random.next() < 0.5) kind = 'wisp';
+      if (world.state.day >= 5 && !list.some((e) => e.kind === 'warden') && random.next() < 0.12) kind = 'warden';
+      else if (world.state.weather === 'emberfall' && random.next() < 0.5) kind = 'wisp';
       else if (night) kind = random.next() < 0.7 ? 'stalker' : random.next() < 0.6 ? 'wisp' : 'wolf';
       else if (world.state.day >= 3 && random.next() < 0.15) kind = 'bear';
       else if (world.state.day >= 2 && random.next() < 0.35) kind = 'boar';
@@ -46,8 +47,8 @@ export function createEnemies(random) {
       const dx = px - e.x;
       const dy = py - e.y;
       const dist = Math.hypot(dx, dy) || 1;
-      // A torch, a lantern or a lit campfire keeps stalkers at bay.
-      const repelled = e.kind === 'stalker' && (player.state.hotbar.includes('torch') || player.state.hotbar.includes('lantern') || world.nearestStructure(px, py, 'campfire', 200));
+      // A torch, a lantern, a lit campfire or a watchtower keeps stalkers at bay.
+      const repelled = e.kind === 'stalker' && (player.state.hotbar.includes('torch') || player.state.hotbar.includes('lantern') || world.nearestStructure(px, py, 'campfire', 200) || world.nearestStructure(px, py, 'watchtower', 220));
       if (repelled && dist < 260) {
         e.x -= (dx / dist) * e.speed * dt * 0.8;
         e.y -= (dy / dist) * e.speed * dt * 0.8;
@@ -80,14 +81,16 @@ export function createEnemies(random) {
         }
         if (dist < 230 && dist > 60 && e.chargeCd <= 0) { e.telegraphT = 0.7; continue; }
       }
+      // Snow drags every hunter: the vale's cold slows the hunt, not just you.
+      const speed = e.speed * (world.state.weather === 'snow' ? 0.85 : 1);
       if (dist > 420) {
         // Wander until the player is close enough to smell.
         e.wanderA += (random.next() - 0.5) * dt * 2;
-        e.x += Math.cos(e.wanderA) * e.speed * 0.4 * dt;
-        e.y += Math.sin(e.wanderA) * e.speed * 0.4 * dt;
+        e.x += Math.cos(e.wanderA) * speed * 0.4 * dt;
+        e.y += Math.sin(e.wanderA) * speed * 0.4 * dt;
       } else if (dist > 34) {
-        e.x += (dx / dist) * e.speed * dt;
-        e.y += (dy / dist) * e.speed * dt;
+        e.x += (dx / dist) * speed * dt;
+        e.y += (dy / dist) * speed * dt;
       } else if (e.attackT <= 0) {
         e.attackT = 1.1;
         player.hurt(e.damage);
@@ -100,7 +103,8 @@ export function createEnemies(random) {
         for (const [res, n] of Object.entries(ENEMIES[dead.kind].drops)) player.addItem(res, n);
         player.state.kills += 1;
         if (dead.kind === 'boar') player.state.boarKills += 1;
-        const base = dead.kind === 'bear' ? 150 : dead.kind === 'stalker' ? 100 : dead.kind === 'boar' ? 80 : dead.kind === 'wisp' ? 80 : 50;
+        if (dead.kind === 'warden') player.state.wardenKills += 1;
+        const base = dead.kind === 'warden' ? 400 : dead.kind === 'bear' ? 150 : dead.kind === 'stalker' ? 100 : dead.kind === 'boar' ? 80 : dead.kind === 'wisp' ? 80 : 50;
         player.state.score += Math.round(base * (player.state.scoreMult || 1));
         list.splice(i, 1);
       }
@@ -109,7 +113,7 @@ export function createEnemies(random) {
 
   function attack(wx, wy, weapon) {
     // A click attacks the nearest enemy in reach; damage depends on the weapon.
-    const dmg = weapon === 'ironSpear' ? 34 : weapon === 'spear' ? 22 : weapon === 'bow' ? 16 : weapon === 'axe' ? 14 : weapon === 'ironAxe' ? 26 : weapon === 'ironPick' ? 18 : 8;
+    const dmg = weapon === 'ironSword' ? 40 : weapon === 'obsidianKnife' ? 30 : weapon === 'ironSpear' ? 34 : weapon === 'spear' ? 22 : weapon === 'bow' ? 16 : weapon === 'axe' ? 14 : weapon === 'ironAxe' ? 26 : weapon === 'ironPick' ? 18 : 8;
     let best = null;
     let bestD = 110;
     for (const e of list) {

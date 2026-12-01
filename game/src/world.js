@@ -9,6 +9,7 @@ const NODE_COUNTS = {
   bush: 46, grass: 70, mushroomPatch: 26, herbPatch: 30,
   clayPit: 18, beehive: 10, crystalNode: 8, emberVent: 6,
   glowcapPatch: 20, saltRock: 12,
+  snowberryBush: 24, obsidianRock: 10, spring: 8,
 };
 
 export function createWorld(random) {
@@ -46,6 +47,7 @@ export function createWorld(random) {
     weatherSeed: random,
     storm: false,
     stokedT: 0, // seconds the campfire burns bright after a stoke (T key)
+    trapsCaught: 0, // snare traps that caught game overnight
   };
 
   function isNight() {
@@ -76,7 +78,7 @@ export function createWorld(random) {
     if (state.weatherT > 45) {
       state.weatherT = 0;
       const roll = state.weatherSeed.next();
-      state.weather = roll < 0.5 ? 'clear' : roll < 0.7 ? 'rain' : roll < 0.85 ? 'fog' : roll < 0.95 ? 'wind' : 'emberfall';
+      state.weather = roll < 0.45 ? 'clear' : roll < 0.62 ? 'rain' : roll < 0.77 ? 'fog' : roll < 0.87 ? 'wind' : roll < 0.95 ? 'emberfall' : 'snow';
       state.storm = state.weather === 'rain' && state.weatherSeed.next() < 0.35;
     }
     // Traps catch game overnight: checked once per dawn.
@@ -85,6 +87,7 @@ export function createWorld(random) {
         if (s.kind === 'trap' && !s.sprung) {
           s.sprung = true;
           s.catch = state.weatherSeed.pick(['hide', 'bone', 'fish']);
+          state.trapsCaught += 1;
         }
       }
     }
@@ -114,7 +117,7 @@ export function createWorld(random) {
   }
 
   function addStructure(kind, x, y) {
-    const s = { kind, x, y, hp: kind === 'wall' ? 60 : 100, lit: kind === 'campfire', sprung: false, catch: null };
+    const s = { kind, x, y, hp: kind === 'wall' ? 60 : kind === 'watchtower' ? 200 : 100, lit: kind === 'campfire', sprung: false, catch: null };
     state.structures.push(s);
     return s;
   }

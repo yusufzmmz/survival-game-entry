@@ -3,7 +3,8 @@
 // character on the world, day and night, health and hunger readouts, the
 // small inventory, something gathered, something built, and a threat.
 
-import { MODES, NODE_TYPES, QUESTS, RECIPES, RESOURCES, VIEW_H, VIEW_W } from './config.js';
+import { MODES, NODE_TYPES, QUESTS, VIEW_H, VIEW_W } from './config.js';
+import { drawHUD, drawPanels } from './hud.js';
 
 export const SCREEN_TITLE = 'title';
 export const SCREEN_PLAY = 'play';
@@ -11,8 +12,6 @@ export const SCREEN_PAUSED = 'paused';
 export const SCREEN_OVER = 'over';
 
 const GROUND = ['#4a7a3a', '#557f3d', '#426e35', '#5d8a42'];
-
-const TOOL_ICONS = { axe: '🪓', pickaxe: '⛏️', spear: '🔱', bow: '🏹', torch: '🔥', knife: '🔪', ironAxe: '🪓', ironSpear: '🔱', ironPick: '⛏️', fishingRod: '🎣', lantern: '🏮' };
 
 export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');
@@ -118,6 +117,26 @@ export function createRenderer(canvas) {
       ctx.beginPath(); ctx.ellipse(x, y, 22, 14, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath(); ctx.ellipse(x - 6, y - 4, 8, 5, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (n.type === 'snowberryBush') {
+      ctx.beginPath(); ctx.arc(x, y - 6, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      for (let i = 0; i < 5; i += 1) { ctx.beginPath(); ctx.arc(x - 10 + i * 5, y - 12 + (i % 2) * 6, 3.5, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#9fd8ff';
+      ctx.beginPath(); ctx.arc(x, y - 18, 3, 0, Math.PI * 2); ctx.fill();
+    } else if (n.type === 'obsidianRock') {
+      ctx.beginPath(); ctx.ellipse(x, y, 26, 18, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#7a4fd0';
+      ctx.beginPath(); ctx.moveTo(x - 8, y - 4); ctx.lineTo(x, y - 26); ctx.lineTo(x + 8, y - 4); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.beginPath(); ctx.ellipse(x - 8, y - 6, 8, 4, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (n.type === 'spring') {
+      ctx.fillStyle = '#2f6b9a';
+      ctx.beginPath(); ctx.ellipse(x, y, 24, 12, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#6fb7d6';
+      ctx.beginPath(); ctx.ellipse(x, y - 2, 18, 8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e8f4ff';
+      ctx.beginPath(); ctx.arc(x - 6, y - 4, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 6, y - 2, 2.5, 0, Math.PI * 2); ctx.fill();
     } else {
       // herb patch, clay pit
       ctx.beginPath(); ctx.ellipse(x, y, 18, 8, 0, 0, Math.PI * 2); ctx.fill();
@@ -186,6 +205,23 @@ export function createRenderer(canvas) {
     } else if (s.kind === 'bed') {
       ctx.fillStyle = '#c9a06a'; ctx.fillRect(x - 24, y - 6, 48, 12);
       ctx.fillStyle = '#f0e6d2'; ctx.fillRect(x - 24, y - 10, 16, 8);
+    } else if (s.kind === 'watchtower') {
+      // High ground with a flag: tall legs, a platform, and a waving banner.
+      ctx.fillStyle = '#6b4a26';
+      ctx.fillRect(x - 22, y - 8, 8, 26);
+      ctx.fillRect(x + 14, y - 8, 8, 26);
+      ctx.fillStyle = '#8a5a2b';
+      ctx.fillRect(x - 28, y - 16, 56, 10);
+      ctx.fillStyle = '#6b4a26';
+      ctx.fillRect(x - 4, y - 58, 8, 42);
+      ctx.fillStyle = '#a83226';
+      const wave = Math.sin(t * 4) * 4;
+      ctx.beginPath(); ctx.moveTo(x + 4, y - 58); ctx.lineTo(x + 26, y - 52 + wave); ctx.lineTo(x + 4, y - 44); ctx.fill();
+      ctx.fillStyle = '#ffd23c';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('WATCHTOWER', x, y - 66);
+      ctx.textAlign = 'left';
     }
   }
 
@@ -234,6 +270,19 @@ export function createRenderer(canvas) {
       ctx.fillStyle = '#b78cff';
       ctx.beginPath(); ctx.arc(x - 5, y - 4 + bob, 3, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.arc(x + 5, y - 4 + bob, 3, 0, Math.PI * 2); ctx.fill();
+    } else if (e.kind === 'warden') {
+      // The Ember Warden: a hulking boss, crowned in flame, twice a bear.
+      ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.color;
+      ctx.beginPath(); ctx.ellipse(x, y + bob, 48, 30, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 44, y - 14 + bob, 20, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ff7a1a';
+      ctx.beginPath(); ctx.moveTo(x + 28, y - 30 + bob); ctx.lineTo(x + 34, y - 52 + bob); ctx.lineTo(x + 42, y - 30 + bob); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x + 46, y - 30 + bob); ctx.lineTo(x + 54, y - 52 + bob); ctx.lineTo(x + 60, y - 30 + bob); ctx.fill();
+      ctx.fillStyle = '#ffd23c';
+      ctx.beginPath(); ctx.arc(x + 50, y - 16 + bob, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 62, y - 16 + bob, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f0e6d2';
+      ctx.beginPath(); ctx.moveTo(x + 60, y - 6 + bob); ctx.lineTo(x + 74, y - 12 + bob); ctx.lineTo(x + 64, y + 2 + bob); ctx.fill();
     } else {
       // storm crow
       ctx.beginPath(); ctx.ellipse(x, y + bob, 16, 9, 0, 0, Math.PI * 2); ctx.fill();
@@ -302,16 +351,6 @@ export function createRenderer(canvas) {
     }
   }
 
-  function bar(x, y, w, h, frac, fill, label) {
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = fill;
-    ctx.fillRect(x + 2, y + 2, (w - 4) * Math.max(0, Math.min(1, frac)), h - 4);
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 12px sans-serif';
-    ctx.fillText(label, x + 6, y + h - 5);
-  }
-
   function drawThreatArrows(game, camX, camY) {
     // The camera shows the danger before it arrives: red arrows at the
     // screen edge point at threats just outside the view, with distance.
@@ -337,145 +376,6 @@ export function createRenderer(canvas) {
       ctx.fillText(`${e.name.toUpperCase()} ${d}m`, ax, ay + 22);
       ctx.textAlign = 'left';
     }
-  }
-
-  function drawHUD(game, screen) {
-    const { player, world, quests, enemies } = game;
-    const p = player.state;
-    // Top-left: health, hunger, warmth, stamina.
-    bar(16, 14, 220, 20, p.health / p.maxHealth, '#e5484d', `♥ ${Math.round(p.health)}`);
-    bar(16, 38, 220, 20, p.hunger / p.maxHunger, '#e8a91c', `🍖 ${Math.round(p.hunger)}`);
-    bar(16, 62, 220, 20, p.warmth / p.maxWarmth, '#4fa8e8', `🔥 ${Math.round(p.warmth)}`);
-    bar(16, 86, 220, 12, p.stamina / p.maxStamina, '#5ec95e', 'STAMINA');
-    // Top-center: day + clock + weather + score.
-    const night = world.isNight();
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    ctx.fillRect(VIEW_W / 2 - 190, 12, 380, 44);
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 18px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`DAY ${world.state.day}  •  ${world.clockLabel()}  ${night ? '🌙 NIGHT' : '☀️ DAY'}`, VIEW_W / 2, 30);
-    ctx.font = '13px sans-serif';
-    ctx.fillStyle = '#ffd23c';
-    ctx.fillText(`${world.state.weather.toUpperCase()}${world.state.storm ? ' — STORM!' : ''}   •   SCORE ${p.score}   •   ★ ${quests.totalStars}/${QUESTS.length * 3}`, VIEW_W / 2, 48);
-    ctx.textAlign = 'left';
-    // Top-right: nearest threat warning.
-    if (enemies.list.length > 0) {
-      const near = enemies.list.reduce((a, e) => Math.hypot(e.x - p.x, e.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? e : a, enemies.list[0]);
-      const d = Math.round(Math.hypot(near.x - p.x, near.y - p.y));
-      ctx.fillStyle = 'rgba(120,10,10,0.75)';
-      ctx.fillRect(VIEW_W - 246, 14, 230, 26);
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 14px sans-serif';
-      ctx.fillText(`⚠ ${near.name.toUpperCase()} — ${d}m`, VIEW_W - 236, 32);
-    }
-    // Right: quest tracker (top 5 active).
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    ctx.fillRect(VIEW_W - 246, 52, 230, 158);
-    ctx.fillStyle = '#ffd23c';
-    ctx.font = 'bold 13px sans-serif';
-    ctx.fillText('QUESTS — ★ STAR SCORED', VIEW_W - 236, 70);
-    ctx.font = '12px sans-serif';
-    let qy = 88;
-    for (const q of quests.state.filter((q) => !q.done).slice(0, 5)) {
-      ctx.fillStyle = '#fff';
-      ctx.fillText(`${q.done ? '✓' : '○'} ${q.name} ${q.progress}/${q.target}`, VIEW_W - 236, qy);
-      qy += 18;
-    }
-    for (const q of quests.state.filter((q) => q.done).slice(-2)) {
-      ctx.fillStyle = '#8be28b';
-      ctx.fillText(`✓ ${q.name} ${'★'.repeat(q.stars)}`, VIEW_W - 236, qy);
-      qy += 18;
-    }
-    // Bottom: hotbar + inventory counts.
-    const hb = p.hotbar;
-    for (let i = 0; i < hb.length; i += 1) {
-      const x = VIEW_W / 2 - 200 + i * 50;
-      ctx.fillStyle = i === p.selected ? 'rgba(255,210,60,0.85)' : 'rgba(0,0,0,0.6)';
-      ctx.fillRect(x, VIEW_H - 52, 46, 46);
-      ctx.strokeStyle = '#fff';
-      ctx.strokeRect(x, VIEW_H - 52, 46, 46);
-      const item = hb[i];
-      if (item) {
-        ctx.fillStyle = '#fff';
-        ctx.font = '20px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(TOOL_ICONS[item] ?? RESOURCES[item]?.icon ?? '❓', x + 23, VIEW_H - 22);
-        ctx.font = '9px sans-serif';
-        ctx.fillText((RECIPES.find((r) => r.id === item)?.name ?? item).slice(0, 10), x + 23, VIEW_H - 10);
-        ctx.textAlign = 'left';
-      }
-      ctx.fillStyle = '#ccc';
-      ctx.font = '10px sans-serif';
-      ctx.fillText(String(i + 1), x + 3, VIEW_H - 40);
-    }
-    // Inventory strip: up to 8 resources with counts, two rows of four.
-    const inv = Object.entries(p.inventory).filter(([, n]) => n > 0).slice(0, 8);
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    ctx.fillRect(16, VIEW_H - 52, 350, 46);
-    inv.forEach(([id, n], i) => {
-      const col = i % 4;
-      const row = Math.floor(i / 4);
-      ctx.fillStyle = '#fff';
-      ctx.font = '11px sans-serif';
-      ctx.fillText(`${RESOURCES[id]?.icon ?? ''} ${n} ${(RESOURCES[id]?.name ?? id).slice(0, 7)}`, 22 + col * 87, VIEW_H - 34 + row * 16);
-    });
-    ctx.fillStyle = '#ccc';
-    ctx.font = '11px sans-serif';
-    ctx.fillText('WASD move • Click gather / attack • E gather • C craft • B build • T stoke fire • Q eat • H bandage • Space dodge', 16, VIEW_H - 62);
-    void screen;
-  }
-
-  function drawPanels(game, panel) {
-    if (!panel) return;
-    ctx.fillStyle = 'rgba(0,0,0,0.72)';
-    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-    ctx.fillStyle = '#1d2b1a';
-    ctx.fillRect(VIEW_W / 2 - 320, 90, 640, 500);
-    ctx.strokeStyle = '#ffd23c';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(VIEW_W / 2 - 320, 90, 640, 500);
-    ctx.fillStyle = '#ffd23c';
-    ctx.font = 'bold 22px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(panel === 'craft' ? 'CRAFTING — what you can make' : 'BUILDING — raise your camp', VIEW_W / 2, 126);
-    ctx.textAlign = 'left';
-    const list = panel === 'craft' ? RECIPES.filter((r) => r.kind !== 'build') : RECIPES.filter((r) => r.kind === 'build');
-    // Two columns once the list outgrows one (24 recipes now): 9 rows a column.
-    const twoCol = list.length > 10;
-    const colW = twoCol ? 300 : 600;
-    // Shrink a line until it fits its column — a long cost must never run
-    // past the panel's edge (caught in the first screenshot pass).
-    function fitLine(text, startPx) {
-      let px = startPx;
-      ctx.font = `bold ${px}px sans-serif`;
-      while (px > 10 && ctx.measureText(text).width > colW) { px -= 1; ctx.font = `bold ${px}px sans-serif`; }
-      return px;
-    }
-    function fitDesc(text) {
-      let px = 12;
-      ctx.font = `${px}px sans-serif`;
-      while (px > 10 && ctx.measureText(text).width > colW) { px -= 1; ctx.font = `${px}px sans-serif`; }
-      return px;
-    }
-    list.forEach((r, i) => {
-      const col = twoCol ? Math.floor(i / 9) : 0;
-      const row = twoCol ? i % 9 : i;
-      const x0 = VIEW_W / 2 - 310 + col * 320;
-      const y = 156 + row * 44;
-      const ok = game.craft.canCraft(r).ok;
-      const line = `${i + 1}. ${r.name} — ${Object.entries(r.cost).map(([id, n]) => `${n} ${RESOURCES[id]?.name ?? id}`).join(' + ')}`;
-      const px = fitLine(line, 14);
-      ctx.fillStyle = ok ? '#fff' : '#888';
-      ctx.fillText(line, x0, y);
-      ctx.font = `${fitDesc(r.desc)}px sans-serif`;
-      ctx.fillStyle = '#aaa';
-      ctx.fillText(r.desc, x0, y + 14);
-      ctx.font = '14px sans-serif';
-    });
-    ctx.fillStyle = '#ccc';
-    ctx.font = '13px sans-serif';
-    ctx.fillText('Press the number key or click a row to craft/build • C / B / Esc to close', VIEW_W / 2 - 300, 570);
   }
 
   function draw(state, screen, best, panel, message, banner) {
@@ -505,6 +405,17 @@ export function createRenderer(canvas) {
     }
     if (world.state.weather === 'fog') {
       ctx.fillStyle = 'rgba(200,200,200,0.22)';
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    }
+    if (world.state.weather === 'snow') {
+      // Snow: white flakes drift down and the cold bites harder.
+      for (let i = 0; i < 90; i += 1) {
+        const sx = (i * 173 + t * 24) % VIEW_W;
+        const sy = (i * 131 + t * 60) % VIEW_H;
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.beginPath(); ctx.arc(sx, sy, i % 4 === 0 ? 3 : 2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(220,230,245,0.08)';
       ctx.fillRect(0, 0, VIEW_W, VIEW_H);
     }
     if (world.state.weather === 'emberfall') {
@@ -540,8 +451,8 @@ export function createRenderer(canvas) {
     // Off-screen threat arrows: the camera shows danger before it arrives.
     drawThreatArrows(state, camX, camY);
 
-    if (screen === SCREEN_PLAY || screen === SCREEN_PAUSED) drawHUD(state, screen);
-    drawPanels(state, panel);
+    if (screen === SCREEN_PLAY || screen === SCREEN_PAUSED) drawHUD(ctx, state, screen);
+    drawPanels(ctx, state, panel);
 
     // Floating message line (gather / craft feedback).
     if (message) {
@@ -585,7 +496,7 @@ export function createRenderer(canvas) {
       ctx.font = '16px sans-serif';
       ctx.fillStyle = '#cfe8c0';
       ctx.fillText('Gather by day. Build by dusk. Survive the night.', VIEW_W / 2, 300);
-      ctx.fillText('29 resources  •  24 recipes  •  16 star-scored quests  •  6 threats  •  5 weathers  •  3 modes', VIEW_W / 2, 330);
+      ctx.fillText('34 resources  •  30 recipes  •  22 star-scored quests  •  7 threats  •  6 weathers  •  4 modes', VIEW_W / 2, 330);
       ctx.fillStyle = '#ffd23c';
       ctx.font = 'bold 20px sans-serif';
       ctx.fillText('Press ENTER to begin — WASD to move, click to gather and fight', VIEW_W / 2, 400);

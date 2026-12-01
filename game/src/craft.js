@@ -41,11 +41,21 @@ export function createCraft(world, player) {
     if (recipe.id === 'cooked') {
       player.addItem('cooked', 1);
       player.state.mealsCooked += 1;
+      player.state.dishesCooked += 1;
     } else if (recipe.id === 'jerky') {
       player.addItem('jerky', 1);
     } else if (recipe.id === 'valeTea') {
       player.addItem('valeTea', 1);
       player.state.teasBrewed += 1;
+    } else if (recipe.id === 'snowJam') {
+      player.addItem('snowJam', 1);
+      player.state.dishesCooked += 1;
+    } else if (recipe.id === 'mushSoup') {
+      player.addItem('mushSoup', 1);
+      player.state.dishesCooked += 1;
+    } else if (recipe.id === 'warmCoat') {
+      // Worn, not carried: the coat leaves the hotbar free for tools.
+      player.state.coat = true;
     } else if (recipe.id === 'rope') {
       player.addItem('rope', 1);
     } else if (recipe.id === 'bandage') {

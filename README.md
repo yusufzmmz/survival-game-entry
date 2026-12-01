@@ -10,34 +10,43 @@ dusk, survive the night in the Ashen Vale.
 
 ## The survival loop
 
-- **Gather** — 29 resources from 15 node kinds: wood, stone, flint, fiber,
+- **Gather** — 34 resources from 18 node kinds: wood, stone, flint, fiber,
   berries, mushrooms, herbs, clay, iron ore, coal, honey, fish, meat, glowcaps,
-  salt, crystal and more. Tools change the yield: the axe and pick double your
-  work, the fishing rod triples your catch at the lake.
-- **Craft & build** — 24 recipes: torch, vale lantern, axe, pick, spear, bow,
+  salt, crystal, snowberries, obsidian and spring water — plus jam and soup
+  cooked from them. Tools change
+  the yield: the axe and pick double your work, the fishing rod triples your
+  catch at the lake.
+- **Craft & build** — 30 recipes: torch, vale lantern, axe, pick, spear, bow,
   fishing rod, campfire, workbench, shelter, spike wall, snare trap, furnace,
-  bedroll, jerky, vale tea and the iron tools they unlock. Cooking needs a
-  campfire; smelting needs a furnace.
+  bedroll, jerky, vale tea and the iron tools they unlock — plus the iron sword,
+  obsidian blade, warm coat, snowberry jam, mushroom soup and a watchtower.
+  Cooking needs a campfire; smelting needs a furnace.
 - **Day & night** — a 100-second day with a real sun arc, dusk, and a dark
   night lit by torch and campfire. Night brings cold, and cold drains health
-  unless you are near fire or shelter.
+  unless you are near fire or shelter — or wearing the warm coat, which halves
+  the cold's bite.
 - **Threats** — grey wolves by day, night stalkers after dark, the ash bear
   from day 3, charging ash boars from day 2 (watch for the "!" — dodge the
   rush), ember wisps in the dark and the emberfall, storm crows when the
-  weather turns. Spike walls hurt them; torches, lanterns and campfires keep
-  stalkers at bay.
-- **Quests** — 16 star-scored goals: First Light, First Fire, Stock the
+  weather turns, and the **Ember Warden** — a 200 HP boss that stalks the vale
+  from day 5, with its own health bar. Spike walls hurt them; torches, lanterns,
+  campfires and watchtowers keep stalkers at bay.
+- **Quests** — 22 star-scored goals (66 stars): First Light, First Fire, Stock the
   Larder, Tool Up, Fortify the Camp, Wolf Hunter, Night Watch, Iron Age,
   A Hot Feast, Three Nights — plus First Catch, Boar Hunter, Ember Harvest,
-  A Warm Cup, Iron Arsenal and Five Nights. Finish early for 3 stars.
-- **Weather** — clear, rain, fog, wind and emberfall; rain chills you faster,
-  fog hides the danger until it is close, emberfall brings the wisps out.
+  A Warm Cup, Iron Arsenal, Five Nights, High Watch, Warden Slayer, Master Chef,
+  Seven Nights, Full Iron Kit and Trapper. Finish early for 3 stars.
+- **Weather** — clear, rain, fog, wind, emberfall and snow; rain chills you faster,
+  fog hides the danger until it is close, emberfall brings the wisps out, and
+  snow slows every hunter down.
 - **Trade-offs** — spend one resource to save another: stoke the campfire
   with 2 wood for +40 warmth, brew vale tea from honey for health and warmth,
-  salt meat into jerky that never spoils.
+  salt meat into jerky that never spoils, stitch a warm coat from hide and
+  fiber to halve the cold.
 - **Modes** — Story Vale (the full loop), Ember Rush (70-second days, more
-  hunters, double score) and Hard Frost (cold bites twice as hard, score ×1.5).
-  Pick one on the title screen with keys 1–3.
+  hunters, double score), Hard Frost (cold bites twice as hard, score ×1.5)
+  and Iron Vale (90-second days, hungrier dark, score ×2).
+  Pick one on the title screen with keys 1–4.
 
 ## How to play
 
@@ -60,7 +69,7 @@ Open http://localhost:8080 in desktop Chrome. Keyboard + mouse:
 | `H` | Use a bandage (+30 health) |
 | `Space` | Dodge roll |
 | `1`–`8` | Pick a hotbar slot |
-| `1`–`3` | Pick a mode on the title screen (Story Vale / Ember Rush / Hard Frost) |
+| `1`–`4` | Pick a mode on the title screen (Story Vale / Ember Rush / Hard Frost / Iron Vale) |
 | `P` | Pause |
 
 Eat before hunger hits zero, keep warm at night, and never let the fire go out.
