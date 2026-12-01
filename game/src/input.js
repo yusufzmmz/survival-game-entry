@@ -12,6 +12,7 @@ export const ACTION_GATHER = 'gather';
 export const ACTION_EAT = 'eat';
 export const ACTION_HEAL = 'heal';
 export const ACTION_TRADE = 'trade';
+export const ACTION_TAME = 'tame';
 
 export function createInput(canvas) {
   const keys = new Set();
@@ -62,6 +63,7 @@ export function createInput(canvas) {
         [ACTION_EAT]: ['q', 'Q'],
         [ACTION_HEAL]: ['h', 'H'],
         [ACTION_TRADE]: ['x', 'X'],
+        [ACTION_TAME]: ['g', 'G'],
       };
       for (const k of map[action] ?? []) if (pressed.has(k)) return true;
       return false;

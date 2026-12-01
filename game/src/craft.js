@@ -56,6 +56,9 @@ export function createCraft(world, player) {
     } else if (recipe.id === 'moonTea') {
       player.addItem('moonTea', 1);
       player.state.dishesCooked += 1;
+    } else if (recipe.id === 'treat') {
+      // Two lures per batch: one to tame with, one spare for the next beast.
+      player.addItem('treat', 2);
     } else if (recipe.id === 'amberAmulet') {
       // Worn, not carried: amber warms the body and sweetens Bram's prices.
       player.state.amulet = true;

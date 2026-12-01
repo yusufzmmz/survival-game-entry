@@ -29,7 +29,7 @@ function bar(ctx, x, y, w, h, frac, fill, label) {
 }
 
 export function drawHUD(ctx, game, screen) {
-  const { player, world, quests, enemies } = game;
+  const { player, world, quests, enemies, companions } = game;
   const p = player.state;
   // Top-left: health, hunger, warmth, stamina.
   bar(ctx, 16, 14, 220, 20, p.health / p.maxHealth, '#e5484d', `♥ ${Math.round(p.health)}`);
@@ -48,6 +48,14 @@ export function drawHUD(ctx, game, screen) {
   ctx.fillStyle = '#ffd23c';
   ctx.font = 'bold 12px sans-serif';
   ctx.fillText(`🪙 VALE COINS: ${coins}${p.amulet ? '  •  🔮 AMULET — Bram pays +1 coin' : ''}`, 16, coinY);
+  // A tamed companion reads under the coins: name, level, health, kills —
+  // the second character on screen, and how many beasts you have tamed.
+  if (companions?.active) {
+    const c = companions.active;
+    ctx.fillStyle = '#8be28b';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText(`🐾 ${c.name.toUpperCase()} LV${c.level} — ${Math.round(c.hp)}/${c.maxHp} HP • ${c.kills} kills • Tamed ${p.companionsTamed}/6`, 16, coinY + 16);
+  }
   // Top-center: day + clock + weather + score.
   const night = world.isNight();
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
@@ -136,7 +144,7 @@ export function drawHUD(ctx, game, screen) {
   });
   ctx.fillStyle = '#ccc';
   ctx.font = '11px sans-serif';
-  ctx.fillText('WASD move • Click gather / attack • E gather • C craft • B build • X trade near Bram • T stoke fire • Q eat • H bandage • Space dodge', 16, VIEW_H - 62);
+  ctx.fillText('WASD move • Click gather/attack • E gather • C craft • B build • X trade • G tame • T stoke • Q eat • H heal • Space dodge', 16, VIEW_H - 62);
   void screen;
 }
 

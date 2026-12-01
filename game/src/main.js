@@ -16,10 +16,11 @@ import { createEnemies } from './enemies.js';
 import { createQuests } from './quests.js';
 import { createAudio } from './audio.js';
 import { createTrader } from './trader.js';
+import { createCompanions } from './companions.js';
 import { PANEL_ROWS_PER_COL, PANEL_ROW_H, PANEL_ROW_Y, TRADE_ROW_Y } from './hud.js';
 import {
   ACTION_BUILD, ACTION_CONFIRM, ACTION_CRAFT, ACTION_DODGE, ACTION_EAT,
-  ACTION_GATHER, ACTION_HEAL, ACTION_PAUSE, ACTION_TRADE, createInput,
+  ACTION_GATHER, ACTION_HEAL, ACTION_PAUSE, ACTION_TAME, ACTION_TRADE, createInput,
 } from './input.js';
 import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
 import { stageShot } from './shots.js';
@@ -41,6 +42,7 @@ const craft = createCraft(world, player);
 const enemies = createEnemies(random);
 const quests = createQuests();
 const trader = createTrader(random, world);
+const companions = createCompanions(random);
 const audio = createAudio();
 const renderer = createRenderer(canvas);
 
@@ -51,7 +53,7 @@ function saveBest(value) {
   try { window.localStorage.setItem(BEST_KEY, String(value)); } catch { /* storage off: best lasts this visit */ }
 }
 
-const game = { world, player, enemies, quests, gather, craft, trader, modeIndex: 0 };
+const game = { world, player, enemies, quests, gather, craft, trader, companions, modeIndex: 0 };
 
 function applyMode() {
   const mode = MODES[game.modeIndex] ?? MODES[0];
@@ -187,6 +189,10 @@ function runGame() {
       const ate = player.eatBest();
       if (ate) { message = `Ate ${ate} (+hunger)`; messageT = 2; audio.gather(); }
     }
+    // Tame: G near a wild beast with a Taming Treat in the pack.
+    if (input.wasPressed(ACTION_TAME) && !panel) {
+      if (companions.tryTame(player, enemies)) audio.craft();
+    }
     if (input.wasPressed(ACTION_HEAL)) {
       if (player.heal()) { message = 'Bandaged +30 health'; messageT = 2; }
     }
@@ -197,8 +203,9 @@ function runGame() {
     const nearFire = world.nearestStructure(p.x, p.y, 'campfire', 180) != null;
     const inShelter = world.nearestStructure(p.x, p.y, 'shelter', 90) != null;
     world.step(dt);
-    enemies.update(dt, player, world);
+    enemies.update(dt, player, world, companions);
     trader.update(dt, player);
+    companions.update(dt, player, enemies, world);
     // The Warm Coat halves the cold's bite; snow chills like rain.
     const cold = p.coldMult * (p.coat ? 0.5 : 1);
     player.tick(dt, night, nearFire, inShelter, world.state.weather === 'rain' || world.state.weather === 'snow', cold);
@@ -210,9 +217,11 @@ function runGame() {
     const g = gather.message(dt);
     const c = craft.message(dt);
     const tr = trader.message(dt);
+    const cp = companions.message(dt);
     if (g) { message = g; messageT = 2.2; }
     if (c) { message = c; messageT = 2.5; }
     if (tr) { message = tr; messageT = 2.5; }
+    if (cp) { message = cp; messageT = 3; }
     messageT = Math.max(0, messageT - dt);
     if (messageT <= 0) message = '';
 

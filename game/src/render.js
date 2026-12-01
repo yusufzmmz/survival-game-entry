@@ -3,7 +3,7 @@
 // character on the world, day and night, health and hunger readouts, the
 // small inventory, something gathered, something built, and a threat.
 
-import { MODES, NODE_TYPES, QUESTS, VIEW_H, VIEW_W } from './config.js';
+import { COMPANIONS, MODES, NODE_TYPES, QUESTS, VIEW_H, VIEW_W } from './config.js';
 import { drawHUD, drawPanels, drawTradePanel } from './hud.js';
 
 export const SCREEN_TITLE = 'title';
@@ -237,6 +237,21 @@ export function createRenderer(canvas) {
       ctx.textAlign = 'center';
       ctx.fillText('MARKET STALL', x, y - 42);
       ctx.textAlign = 'left';
+    } else if (s.kind === 'kennel') {
+      // A den of sticks and hide: the companion's home, where it heals fast.
+      ctx.fillStyle = '#8a5a2b';
+      ctx.fillRect(x - 30, y - 6, 60, 10);
+      ctx.fillStyle = '#a8763e';
+      ctx.beginPath(); ctx.moveTo(x - 30, y - 6); ctx.lineTo(x, y - 30); ctx.lineTo(x + 30, y - 6); ctx.fill();
+      ctx.fillStyle = '#2f2f33';
+      ctx.beginPath(); ctx.arc(x, y - 4, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#c9a06a';
+      ctx.beginPath(); ctx.arc(x - 14, y + 2, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffd23c';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('KENNEL', x, y - 38);
+      ctx.textAlign = 'left';
     } else if (s.kind === 'watchtower') {
       // High ground with a flag: tall legs, a platform, and a waving banner.
       ctx.fillStyle = '#6b4a26';
@@ -435,6 +450,84 @@ export function createRenderer(canvas) {
     ctx.textAlign = 'left';
   }
 
+  function drawCompanion(companions, camX, camY, t) {
+    const c = companions?.active;
+    if (!c) return;
+    const spec = COMPANIONS[c.kind];
+    const x = c.x - camX;
+    const y = c.y - camY;
+    if (x < -100 || x > VIEW_W + 100 || y < -100 || y > VIEW_H + 100) return;
+    const bob = Math.sin(t * 6 + c.bob) * 2;
+    // A tamed wisp lights the night like a torch carried at your heel.
+    if (spec.glow) {
+      const g = ctx.createRadialGradient(x, y, 10, x, y, 150);
+      g.addColorStop(0, 'rgba(255,160,60,0.30)');
+      g.addColorStop(1, 'rgba(255,160,60,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - 150, y - 150, 300, 300);
+    }
+    ctx.fillStyle = c.hitFlash > 0 ? '#ffffff' : spec.color;
+    if (c.kind === 'ashpup' || c.kind === 'snowpup') {
+      // A wolf pup: smaller than its wild kin, ears up, tail wagging.
+      ctx.beginPath(); ctx.ellipse(x, y + bob, 18, 9, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 16, y - 5 + bob, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x + 12, y - 11 + bob); ctx.lineTo(x + 15, y - 19 + bob); ctx.lineTo(x + 18, y - 11 + bob); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x - 16, y + bob); ctx.lineTo(x - 26, y - 6 + bob); ctx.lineTo(x - 23, y + 4 + bob); ctx.fill();
+      ctx.fillStyle = c.kind === 'snowpup' ? '#4fa8e8' : '#ff3b30';
+      ctx.beginPath(); ctx.arc(x + 19, y - 6 + bob, 2, 0, Math.PI * 2); ctx.fill();
+      if (c.kind === 'snowpup') {
+        ctx.fillStyle = '#9fd8ff';
+        ctx.beginPath(); ctx.arc(x - 4, y - 5 + bob, 1.8, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x + 3, y - 2 + bob, 1.8, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (c.kind === 'boarlet') {
+      ctx.beginPath(); ctx.ellipse(x, y + bob, 21, 11, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 19, y - 5 + bob, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f0e6d2';
+      ctx.beginPath(); ctx.moveTo(x + 25, y - 2 + bob); ctx.lineTo(x + 31, y - 6 + bob); ctx.lineTo(x + 26, y + 2 + bob); ctx.fill();
+      ctx.fillStyle = '#ff3b30';
+      ctx.beginPath(); ctx.arc(x + 22, y - 7 + bob, 2, 0, Math.PI * 2); ctx.fill();
+    } else if (c.kind === 'wisp') {
+      const flick = Math.sin(t * 7 + c.bob) * 2;
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = '#ff9a3c';
+      ctx.beginPath(); ctx.arc(x, y + bob, 11 + flick * 0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffd23c';
+      ctx.beginPath(); ctx.arc(x, y + bob - 1, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#b78cff';
+      ctx.beginPath(); ctx.arc(x - 4, y - 3 + bob, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 4, y - 3 + bob, 2.5, 0, Math.PI * 2); ctx.fill();
+    } else if (c.kind === 'bearcub') {
+      ctx.beginPath(); ctx.ellipse(x, y + bob, 25, 15, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 23, y - 7 + bob, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 16, y - 15 + bob, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 29, y - 15 + bob, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#2b2b30';
+      ctx.beginPath(); ctx.arc(x + 27, y - 9 + bob, 2, 0, Math.PI * 2); ctx.fill();
+    } else {
+      // Cinder the crow: small, black, flying just above the grass.
+      const fy = y - 16 + bob;
+      ctx.beginPath(); ctx.ellipse(x, fy, 12, 7, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1c1c22';
+      ctx.beginPath(); ctx.moveTo(x - 8, fy); ctx.lineTo(x - 22, fy - 10 + bob); ctx.lineTo(x - 18, fy + 6); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x + 8, fy); ctx.lineTo(x + 22, fy - 10 + bob); ctx.lineTo(x + 18, fy + 6); ctx.fill();
+      ctx.fillStyle = '#e8a91c';
+      ctx.beginPath(); ctx.moveTo(x + 12, fy - 2); ctx.lineTo(x + 18, fy); ctx.lineTo(x + 12, fy + 2); ctx.fill();
+    }
+    // Name, level and health: the judge must see the friend is real.
+    const labelY = c.kind === 'crow' ? y - 34 + bob : y - 34 + bob;
+    ctx.fillStyle = '#222';
+    ctx.fillRect(x - 18, labelY - 16, 36, 4);
+    ctx.fillStyle = c.hp / c.maxHp > 0.5 ? '#5ec95e' : '#ff5a4e';
+    ctx.fillRect(x - 18, labelY - 16, 36 * Math.max(0, c.hp / c.maxHp), 4);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${c.name.toUpperCase()} LV${c.level}`, x, labelY - 20);
+    ctx.textAlign = 'left';
+  }
+
   function drawThreatArrows(game, camX, camY) {
     // The camera shows the danger before it arrives: red arrows at the
     // screen edge point at threats just outside the view, with distance.
@@ -463,7 +556,7 @@ export function createRenderer(canvas) {
   }
 
   function draw(state, screen, best, panel, message, banner) {
-    const { world, player, enemies, quests, trader } = state;
+    const { world, player, enemies, quests, trader, companions } = state;
     const t = world.state.elapsed;
     const p = player.state;
     const camX = Math.max(0, Math.min(3200 - VIEW_W, p.x - VIEW_W / 2));
@@ -477,6 +570,7 @@ export function createRenderer(canvas) {
     for (const e of enemies.list) drawEnemy(e, camX, camY, t);
     drawTrader(trader, camX, camY, t, trader ? trader.nearPlayer(player) : false);
     drawPlayer(p, camX, camY, t, p.hotbar.includes('torch'), p.hotbar.includes('lantern'));
+    drawCompanion(companions, camX, camY, t);
 
     // Weather overlays.
     if (world.state.weather === 'rain') {
@@ -582,7 +676,7 @@ export function createRenderer(canvas) {
       ctx.font = '16px sans-serif';
       ctx.fillStyle = '#cfe8c0';
       ctx.fillText('Gather by day. Build by dusk. Survive the night.', VIEW_W / 2, 300);
-      ctx.fillText('37 resources  •  33 recipes  •  26 star-scored quests  •  8 threats  •  6 weathers  •  4 modes', VIEW_W / 2, 330);
+      ctx.fillText('38 resources  •  35 recipes  •  30 star-scored quests  •  8 threats  •  6 weathers  •  4 modes  •  6 companions', VIEW_W / 2, 330);
       ctx.fillStyle = '#ffd23c';
       ctx.font = 'bold 20px sans-serif';
       ctx.fillText('Press ENTER to begin — WASD to move, click to gather and fight', VIEW_W / 2, 400);

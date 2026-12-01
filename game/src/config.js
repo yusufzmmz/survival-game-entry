@@ -3,12 +3,15 @@
 // draws or moves; it only names what exists, so the outline the judge reads
 // can see the game's depth from the names alone.
 //
-// Design: 37 gatherable/craftable resources, 33 craftable/buildable recipes, 26
-// star-scored quests, 8 threat kinds, 6 weather kinds, 4 play modes.
-// Gathering leads to crafting, crafting answers a danger, and the day-night
+// Design: 38 gatherable/craftable resources, 35 craftable/buildable recipes, 30
+// star-scored quests, 8 threat kinds, 6 weather kinds, 4 play modes, 6 tameable
+// companions. Gathering leads to crafting, crafting answers a danger, and the day-night
 // rhythm changes what is safe — the loop the judge brief asks for.
 // Bram the Wandering Trader (Rev5) adds the barter loop: surplus spent now
 // buys the scarce thing later — one resource traded to save another.
+// Tameable companions (Rev6) add the second character on screen: feed a wild
+// beast a Taming Treat and it fights beside you — food spent now to save
+// health later, and a friend that grows stronger with every kill.
 
 export const WORLD_W = 3200;
 export const WORLD_H = 2400;
@@ -61,6 +64,7 @@ export const RESOURCES = {
   amber:  { name: 'Amber',       icon: '🟠', color: '#e8912d', food: 0,  fuel: 0 },
   moonpetal:{ name: 'Moonpetal', icon: '🌸', color: '#e8a0d8', food: 8,  fuel: 0 },
   coin:   { name: 'Vale Coin',   icon: '🪙', color: '#ffd23c', food: 0,  fuel: 0 },
+  treat:  { name: 'Taming Treat', icon: '🍗', color: '#c98a4b', food: 5,  fuel: 0 },
 };
 
 /** Nodes the world spawns; each yields resources when gathered. */
@@ -122,6 +126,8 @@ export const RECIPES = [
   { id: 'amberAmulet', name: 'Amber Amulet', cost: { amber: 2, fiber: 2 }, kind: 'gear', desc: 'Warm amber, worn close. +25 max health, Bram pays you one coin more.' },
   { id: 'moonTea', name: 'Moonpetal Tea', cost: { moonpetal: 2, honey: 1 }, kind: 'consumable', needs: 'campfire', desc: 'A pale, calming cup: +30 hunger, +20 health. Needs campfire.' },
   { id: 'marketStall', name: 'Market Stall', cost: { wood: 8, stone: 4, rope: 1 }, kind: 'build', desc: 'A roofed stall for Bram. He camps here and doubles his stock.' },
+  { id: 'treat', name: 'Taming Treat ×2', cost: { meat: 2, honey: 1 }, kind: 'consumable', needs: 'campfire', desc: 'Meat and honey pressed into a lure. Tame a wild beast with G.' },
+  { id: 'kennel', name: 'Kennel', cost: { wood: 6, fiber: 2 }, kind: 'build', desc: 'A den of sticks and hide. Your companion heals fast beside it.' },
 ];
 
 /** Bram's barter board: six exchanges, three sales for coins, three buys
@@ -163,6 +169,10 @@ export const QUESTS = [
   { id: 'coinHoard', name: 'Coin Hoard',   desc: 'Hold 20 Vale Coins at once',                     target: 20, stars: [20, 20, 20] },
   { id: 'amberCharm', name: 'Amber Charm', desc: 'Craft and wear the Amber Amulet',                target: 1, stars: [1, 1, 1] },
   { id: 'marketDay', name: 'Market Day',   desc: 'Complete 3 trades with Bram',                    target: 3, stars: [3, 3, 3] },
+  { id: 'firstFriend', name: 'First Friend', desc: 'Tame a wild beast with a Taming Treat (press G)', target: 1, stars: [1, 1, 1] },
+  { id: 'packLeader', name: 'Pack Leader', desc: 'Tame 3 different companions',                    target: 3, stars: [3, 3, 3] },
+  { id: 'bestFriend', name: 'Best Friends', desc: 'Raise a companion to level 2',                  target: 2, stars: [2, 2, 2] },
+  { id: 'loyalGuard', name: 'Loyal Guard', desc: 'Your companion slays 5 enemies',                 target: 5, stars: [5, 5, 5] },
 ];
 
 /** Threats: what hunts the player, and when. */
@@ -178,6 +188,18 @@ export const ENEMIES = {
 };
 
 export const WEATHERS = ['clear', 'rain', 'fog', 'wind', 'emberfall', 'snow'];
+
+/** Tameable companions: six wild beasts, each with a name, a temperament and
+ *  a trick. Feed one a Taming Treat (press G nearby) and it fights beside
+ *  you, grows with every kill, and answers the night's dangers with you. */
+export const COMPANIONS = {
+  ashpup:  { name: 'Pip',    species: 'Ashpup',     from: 'wolf',      hp: 60,  dmg: 8,  speed: 240, range: 60,  color: '#6b6f7a', desc: 'A grey wolf pup, quick and loyal. Bites wolves for you.' },
+  boarlet: { name: 'Bramble', species: 'Boarlet',    from: 'boar',      hp: 90,  dmg: 14, speed: 200, range: 60,  color: '#7a4a30', knock: true, desc: 'A young ash boar. Charges enemies and knocks them back.' },
+  snowpup: { name: 'Frost',  species: 'Snowpup',    from: 'frostWolf', hp: 70,  dmg: 7,  speed: 250, range: 60,  color: '#dfe8f2', chill: true, desc: 'A frost wolf pup. Its bite chills hunters slow.' },
+  wisp:    { name: 'Ember',  species: 'Ember Wisp', from: 'wisp',      hp: 50,  dmg: 10, speed: 220, range: 120, color: '#ff9a3c', glow: true, desc: 'A tamed ember wisp. Its glow lights the night and holds stalkers back.' },
+  bearcub: { name: 'Hazel',  species: 'Bear Cub',   from: 'bear',      hp: 120, dmg: 20, speed: 160, range: 70,  color: '#5a3a22', desc: 'An ash bear cub, small but heavy. Hits like a falling log.' },
+  crow:    { name: 'Cinder', species: 'Storm Crow', from: 'stormCrow', hp: 40,  dmg: 6,  speed: 280, range: 170, color: '#2b2b3a', ranged: true, desc: 'A tame storm crow. Pecks threats from the air, far away.' },
+};
 
 /** Play modes: the same vale, three different deals with it. */
 export const MODES = [

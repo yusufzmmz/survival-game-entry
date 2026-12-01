@@ -31,6 +31,10 @@ export function createPlayer(x, y) {
     coat: false, // Warm Coat worn: the cold bites half as hard
     tradesMade: 0, // trades completed with Bram the Wandering Trader
     amulet: false, // Amber Amulet worn: +25 max health, Bram pays +1 coin
+    companionsTamed: 0, // beasts tamed in total (First Friend / Pack Leader)
+    companionsKinds: [], // distinct companion kinds tamed (Pack Leader)
+    companionLevel: 0, // the active companion's level (Best Friends)
+    companionKills: 0, // enemies the active companion slew (Loyal Guard)
     scoreMult: 1, // a mode may pay double (Ember Rush) or x1.5 (Hard Frost)
     coldMult: 1, // a mode may make the cold bite harder (Hard Frost: x2)
     spawnBonus: 0, // a mode may send more hunters
