@@ -6,7 +6,7 @@
 // stages that scene instead of running the loop, paints it twice and sets
 // window.__shotReady for a screenshot.
 
-import { BEST_KEY, DAY_LENGTH_S, HOTBAR_SIZE, RECIPES, STEP } from './config.js';
+import { BEST_KEY, DAY_LENGTH_S, HOTBAR_SIZE, MODES, RECIPES, STEP } from './config.js';
 import { createRandom } from './random.js';
 import { createWorld } from './world.js';
 import { createPlayer } from './player.js';
@@ -48,7 +48,15 @@ function saveBest(value) {
   try { window.localStorage.setItem(BEST_KEY, String(value)); } catch { /* storage off: best lasts this visit */ }
 }
 
-const game = { world, player, enemies, quests, gather, craft };
+const game = { world, player, enemies, quests, gather, craft, modeIndex: 0 };
+
+function applyMode() {
+  const mode = MODES[game.modeIndex] ?? MODES[0];
+  player.state.scoreMult = mode.scoreMult;
+  player.state.coldMult = mode.coldMult;
+  player.state.spawnBonus = mode.spawnBonus;
+  world.setDayLength(mode.dayLength);
+}
 
 function runShot(name) {
   const scene = stageShot(name, game, random);
@@ -76,6 +84,7 @@ function runGame() {
   function announce(msg) { status.textContent = msg; }
 
   function startGame() {
+    applyMode();
     screen = SCREEN_PLAY;
     panel = null;
     announce('Playing. Gather by day, build by dusk, survive the night.');
@@ -115,11 +124,23 @@ function runGame() {
     if (input.wasPressed(ACTION_CRAFT)) panel = panel === 'craft' ? null : 'craft';
     if (input.wasPressed(ACTION_BUILD)) panel = panel === 'build' ? null : 'build';
     if (panel) {
-      const slot = input.hotbarSlot();
       const list = panel === 'craft' ? RECIPES.filter((r) => r.kind !== 'build') : RECIPES.filter((r) => r.kind === 'build');
+      const slot = input.hotbarSlot();
       if (slot >= 0 && slot < list.length) {
         const made = craft.craft(list[slot].id);
         if (made) audio.craft();
+      }
+      // Click a row to craft it too — the only way to reach rows past key 9.
+      const mouse = input.mouse();
+      if (input.takeClick()) {
+        const twoCol = list.length > 10;
+        const col = twoCol && mouse.x > 640 ? 1 : 0;
+        const row = Math.floor((mouse.y - 140) / 44);
+        const idx = col * 9 + row;
+        if (row >= 0 && idx >= 0 && idx < list.length) {
+          const made = craft.craft(list[idx].id);
+          if (made) audio.craft();
+        }
       }
       if (input.wasPressed(ACTION_CONFIRM)) panel = null;
     } else {
@@ -154,7 +175,7 @@ function runGame() {
     const inShelter = world.nearestStructure(p.x, p.y, 'shelter', 90) != null;
     world.step(dt);
     enemies.update(dt, player, world);
-    player.tick(dt, night, nearFire, inShelter, world.state.weather === 'rain');
+    player.tick(dt, night, nearFire, inShelter, world.state.weather === 'rain', p.coldMult);
     quests.update(player, world);
     const banner = quests.banner();
     if (banner) audio.quest();
@@ -178,7 +199,15 @@ function runGame() {
       screen = screen === SCREEN_PLAY ? SCREEN_PAUSED : SCREEN_PLAY;
       panel = null;
     }
-    if (screen === SCREEN_TITLE && input.wasPressed(ACTION_CONFIRM)) startGame();
+    if (screen === SCREEN_TITLE) {
+      // Mode pick first (keys 1-3), then ENTER starts the chosen mode.
+      if (input.wasPressed(ACTION_CONFIRM)) startGame();
+      else {
+        const slot = input.hotbarSlot();
+        if (slot >= 0 && slot < MODES.length) game.modeIndex = slot;
+      }
+      input.endFrame();
+    }
     if (screen === SCREEN_OVER && input.wasPressed(ACTION_CONFIRM)) {
       window.location.reload();
     }
@@ -196,6 +225,22 @@ function runGame() {
   window.addEventListener('keydown', (e) => {
     if ((e.key === 'f' || e.key === 'F') && screen === SCREEN_PLAY && !panel) {
       if (craft.smelt()) audio.craft();
+    }
+  });
+
+  // Stoke key: T near a campfire spends 2 wood for +40 warmth and a fire
+  // that burns bright for 20s — wood spent now to save health tonight.
+  window.addEventListener('keydown', (e) => {
+    if ((e.key === 't' || e.key === 'T') && screen === SCREEN_PLAY && !panel) {
+      const p = player.state;
+      if (world.nearestStructure(p.x, p.y, 'campfire', 180) && player.has({ wood: 2 })) {
+        player.spend({ wood: 2 });
+        p.warmth = Math.min(p.maxWarmth, p.warmth + 40);
+        world.state.stokedT = 20;
+        message = 'Stoked the fire! +40 warmth, fire burns bright';
+        messageT = 2.5;
+        audio.craft();
+      }
     }
   });
 

@@ -22,6 +22,13 @@ export function createPlayer(x, y) {
     foodGathered: 0,
     mealsCooked: 0,
     nightsSurvived: 0,
+    fishCaught: 0,
+    boarKills: 0,
+    teasBrewed: 0,
+    embersGathered: 0,
+    scoreMult: 1, // a mode may pay double (Ember Rush) or x1.5 (Hard Frost)
+    coldMult: 1, // a mode may make the cold bite harder (Hard Frost: x2)
+    spawnBonus: 0, // a mode may send more hunters
     dodgeCooldown: 0,
     hurtFlash: 0,
     gatherFlash: 0,
@@ -53,6 +60,7 @@ export function createPlayer(x, y) {
   function addItem(id, n) {
     state.inventory[id] = (state.inventory[id] ?? 0) + n;
     if (RESOURCES[id]?.food) state.foodGathered += n;
+    if (id === 'ember') state.embersGathered += n;
     state.gathered += n;
   }
   function count(id) { return state.inventory[id] ?? 0; }
@@ -76,6 +84,12 @@ export function createPlayer(x, y) {
     state.inventory[best] -= 1;
     state.hunger = Math.min(state.maxHunger, state.hunger + bestFood);
     state.health = Math.min(state.maxHealth, state.health + 4);
+    // Vale tea is drunk warm: it heals and warms beyond its food value —
+    // the trade is honey spent now for a body saved later.
+    if (best === 'valeTea') {
+      state.health = Math.min(state.maxHealth, state.health + 15);
+      state.warmth = Math.min(state.maxWarmth, state.warmth + 30);
+    }
     return best;
   }
 
@@ -86,13 +100,13 @@ export function createPlayer(x, y) {
     return true;
   }
 
-  function tick(dt, night, nearFire, inShelter, raining) {
+  function tick(dt, night, nearFire, inShelter, raining, coldMult = 1) {
     // Hunger always drains; faster when sprinting or cold.
     state.hunger = Math.max(0, state.hunger - dt * (night ? 0.55 : 0.4));
     if (state.hunger <= 0) state.health = Math.max(0, state.health - dt * 3);
     // Warmth: night and rain chill; fire and shelter restore.
     if (nearFire || inShelter) state.warmth = Math.min(state.maxWarmth, state.warmth + dt * 25);
-    else if (night) state.warmth = Math.max(0, state.warmth - dt * (raining ? 6 : 4));
+    else if (night) state.warmth = Math.max(0, state.warmth - dt * (raining ? 6 : 4) * coldMult);
     else state.warmth = Math.min(state.maxWarmth, state.warmth + dt * 6);
     if (state.warmth <= 0) state.health = Math.max(0, state.health - dt * 4);
     // Slow regen when fed and warm.

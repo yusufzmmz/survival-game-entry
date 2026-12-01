@@ -22,6 +22,12 @@ export function createQuests() {
       case 'ironAge': return player.count('ironIngot') > 0 || player.state.hotbar.includes('ironAxe') ? 1 : 0;
       case 'feast': return Math.min(q.target, player.state.mealsCooked);
       case 'threeNights': return Math.min(q.target, world.state.day);
+      case 'firstCatch': return Math.min(q.target, player.state.fishCaught);
+      case 'boarHunter': return Math.min(q.target, player.state.boarKills);
+      case 'emberHarvest': return Math.min(q.target, player.state.embersGathered);
+      case 'warmCup': return Math.min(q.target, player.state.teasBrewed);
+      case 'ironArsenal': return (player.state.hotbar.includes('ironSpear') ? 1 : 0) + (player.state.hotbar.includes('ironPick') ? 1 : 0);
+      case 'fiveNights': return Math.min(q.target, world.state.day);
       default: return 0;
     }
   }
@@ -35,7 +41,7 @@ export function createQuests() {
         q.doneDay = world.state.day;
         // Stars by speed: day 1 pays 3, day 2 pays 2, later pays 1.
         q.stars = world.state.day <= 1 ? 3 : world.state.day === 2 ? 2 : 1;
-        player.state.score += 100 * q.stars;
+        player.state.score += Math.round(100 * q.stars * (player.state.scoreMult || 1));
         lastCompleted = q;
         bannerT = 3;
       }

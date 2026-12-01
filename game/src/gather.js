@@ -10,7 +10,8 @@ export function createGather(world, player) {
 
   function toolBonus(toolId) {
     if (toolId === 'axe') return { tool: 'axe', mult: 2 };
-    if (toolId === 'pickaxe' || toolId === 'ironAxe') return { tool: 'pick', mult: 2 };
+    if (toolId === 'pickaxe' || toolId === 'ironAxe' || toolId === 'ironPick') return { tool: 'pick', mult: 2 };
+    if (toolId === 'fishingRod') return { tool: 'rod', mult: 1 };
     return { tool: 'hand', mult: 1 };
   }
 
@@ -36,8 +37,10 @@ export function createGather(world, player) {
     }
     // Fishing in the lake with bare hands or a rod.
     if (world.inLake(wx, wy)) {
-      player.addItem('fish', 1);
-      lastMessage = 'Caught a fish! +1 fish';
+      const n = toolId === 'fishingRod' ? 3 : 1;
+      player.addItem('fish', n);
+      player.state.fishCaught += n;
+      lastMessage = toolId === 'fishingRod' ? `Rod cast! Caught ${n} fish!` : 'Caught a fish! +1 fish';
       messageT = 2.2;
       p.gatherFlash = 0.25;
       return true;

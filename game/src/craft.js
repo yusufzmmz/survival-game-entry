@@ -41,6 +41,11 @@ export function createCraft(world, player) {
     if (recipe.id === 'cooked') {
       player.addItem('cooked', 1);
       player.state.mealsCooked += 1;
+    } else if (recipe.id === 'jerky') {
+      player.addItem('jerky', 1);
+    } else if (recipe.id === 'valeTea') {
+      player.addItem('valeTea', 1);
+      player.state.teasBrewed += 1;
     } else if (recipe.id === 'rope') {
       player.addItem('rope', 1);
     } else if (recipe.id === 'bandage') {

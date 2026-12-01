@@ -65,7 +65,8 @@ export function createInput(canvas) {
       return false;
     },
     hotbarSlot() {
-      for (let i = 1; i <= 8; i += 1) if (pressed.has(String(i))) return i - 1;
+      for (let i = 1; i <= 9; i += 1) if (pressed.has(String(i))) return i - 1;
+      if (pressed.has('0')) return 9;
       return -1;
     },
     endFrame() { pressed.clear(); },

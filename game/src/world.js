@@ -8,6 +8,7 @@ const NODE_COUNTS = {
   tree: 90, oak: 40, rock: 55, ironRock: 14, coalRock: 12,
   bush: 46, grass: 70, mushroomPatch: 26, herbPatch: 30,
   clayPit: 18, beehive: 10, crystalNode: 8, emberVent: 6,
+  glowcapPatch: 20, saltRock: 12,
 };
 
 export function createWorld(random) {
@@ -39,10 +40,12 @@ export function createWorld(random) {
     timeOfDay: 0.12, // 0..1 across one day; 0.25 = noon, 0.75 = midnight
     day: 1,
     elapsed: 0,
+    dayLength: DAY_LENGTH_S, // a mode may shorten the day (Ember Rush: 70s)
     weather: 'clear',
     weatherT: 0,
     weatherSeed: random,
     storm: false,
+    stokedT: 0, // seconds the campfire burns bright after a stoke (T key)
   };
 
   function isNight() {
@@ -63,7 +66,8 @@ export function createWorld(random) {
 
   function step(dt) {
     state.elapsed += dt;
-    state.timeOfDay += dt / DAY_LENGTH_S;
+    state.stokedT = Math.max(0, state.stokedT - dt);
+    state.timeOfDay += dt / state.dayLength;
     if (state.timeOfDay >= 1) {
       state.timeOfDay -= 1;
       state.day += 1;
@@ -72,11 +76,11 @@ export function createWorld(random) {
     if (state.weatherT > 45) {
       state.weatherT = 0;
       const roll = state.weatherSeed.next();
-      state.weather = roll < 0.55 ? 'clear' : roll < 0.75 ? 'rain' : roll < 0.9 ? 'fog' : 'wind';
+      state.weather = roll < 0.5 ? 'clear' : roll < 0.7 ? 'rain' : roll < 0.85 ? 'fog' : roll < 0.95 ? 'wind' : 'emberfall';
       state.storm = state.weather === 'rain' && state.weatherSeed.next() < 0.35;
     }
     // Traps catch game overnight: checked once per dawn.
-    if (state.timeOfDay >= 0.08 && state.timeOfDay - dt / DAY_LENGTH_S < 0.08) {
+    if (state.timeOfDay >= 0.08 && state.timeOfDay - dt / state.dayLength < 0.08) {
       for (const s of state.structures) {
         if (s.kind === 'trap' && !s.sprung) {
           s.sprung = true;
@@ -121,5 +125,7 @@ export function createWorld(random) {
     return dx * dx + dy * dy < 1;
   }
 
-  return { state, step, isNight, daylight, clockLabel, nearestNode, nearestStructure, addStructure, inLake };
+  function setDayLength(seconds) { state.dayLength = seconds; }
+
+  return { state, step, isNight, daylight, clockLabel, nearestNode, nearestStructure, addStructure, inLake, setDayLength };
 }

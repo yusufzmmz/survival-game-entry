@@ -31,17 +31,21 @@ function shotDay(game) {
   player.state.hunger = 78;
   player.state.warmth = 100;
   player.state.score = 340;
-  stock(player, { wood: 14, stone: 9, fiber: 6, berry: 5, flint: 3, mushroom: 2, herb: 2 });
+  stock(player, { wood: 14, stone: 9, fiber: 6, berry: 5, flint: 3, mushroom: 2, herb: 2, meat: 2, glowcap: 2, salt: 1 });
   arm(player, ['axe', 'pickaxe', 'spear', 'torch']);
   place(world, 'campfire', 1560, 1130);
   place(world, 'shelter', 1700, 1100);
   place(world, 'wall', 1480, 1260);
   foe(enemies, 'wolf', 1760, 1300);
   foe(enemies, 'wolf', 1450, 1050);
+  const boar = foe(enemies, 'boar', 1420, 1330); // clear of the wolf: labels must not collide
+  boar.telegraphT = 0.7; // caught mid-charge-warning: the "!" reads at a glance
+  foe(enemies, 'wisp', 1500, 1080);
   // Two quests already done so the tracker shows stars, not just promises.
   quests.state[0].done = true; quests.state[0].stars = 3; quests.state[0].progress = 1;
   quests.state[2].progress = 9;
   quests.state[4].progress = 1;
+  quests.state[10].progress = 2; // First Catch: 2/3 fish
   return { screen: SCREEN_PLAY, best: 340, panel: null, message: 'Oak cleared! +4 wood, +2 apple', banner: null };
 }
 
@@ -49,25 +53,26 @@ function shotNight(game) {
   const { world, player, enemies, quests } = game;
   world.state.timeOfDay = 0.78;
   world.state.day = 2;
-  world.state.weather = 'clear';
+  world.state.weather = 'emberfall';
   player.state.x = 1600;
   player.state.y = 1200;
   player.state.health = 68;
   player.state.hunger = 54;
   player.state.warmth = 61;
   player.state.score = 720;
-  stock(player, { wood: 8, coal: 4, berry: 3, cooked: 2, bandage: 1, iron: 3 });
-  arm(player, ['spear', 'bow', 'torch', 'axe']);
+  stock(player, { wood: 8, coal: 4, berry: 3, cooked: 2, bandage: 1, iron: 3, ember: 2, jerky: 1, valeTea: 1 });
+  arm(player, ['spear', 'bow', 'lantern', 'torch']);
   place(world, 'campfire', 1560, 1140);
   place(world, 'shelter', 1700, 1100);
   place(world, 'trap', 1500, 1300);
   foe(enemies, 'stalker', 1720, 1280);
   foe(enemies, 'stalker', 1420, 1120);
+  foe(enemies, 'wisp', 1680, 1080);
   foe(enemies, 'wolf', 1800, 1080);
   quests.state[0].done = true; quests.state[0].stars = 3; quests.state[0].progress = 1;
   quests.state[1].done = true; quests.state[1].stars = 3; quests.state[1].progress = 1;
   quests.state[2].progress = 8;
-  return { screen: SCREEN_PLAY, best: 720, panel: null, message: '🌙 Night falls — stalkers hunt. Stay near firelight!', banner: null };
+  return { screen: SCREEN_PLAY, best: 720, panel: null, message: '🔥 Emberfall! Ash drifts — wisps hunt in the glow', banner: null };
 }
 
 function shotBuild(game) {
@@ -81,7 +86,7 @@ function shotBuild(game) {
   player.state.hunger = 82;
   player.state.warmth = 88;
   player.state.score = 1150;
-  stock(player, { wood: 22, stone: 14, fiber: 10, rope: 2, flint: 4, clay: 6, iron: 4, coal: 3 });
+  stock(player, { wood: 22, stone: 14, fiber: 10, rope: 2, flint: 4, clay: 6, iron: 4, coal: 3, ironIngot: 3, crystal: 2, ember: 2, meat: 2, salt: 1 });
   arm(player, ['axe', 'pickaxe', 'torch', 'spear']);
   place(world, 'campfire', 1560, 1140);
   place(world, 'shelter', 1700, 1100);
@@ -90,34 +95,42 @@ function shotBuild(game) {
   place(world, 'workbench', 1660, 1240);
   quests.state[1].done = true; quests.state[1].stars = 3; quests.state[1].progress = 1;
   quests.state[4].done = true; quests.state[4].stars = 2; quests.state[4].progress = 2;
-  const banner = { name: 'Fortify the Camp', stars: 2, desc: 'Raise a shelter and a spike wall' };
-  return { screen: SCREEN_PLAY, best: 1150, panel: 'build', message: 'Spike Wall built!', banner };
+  quests.state[14].done = true; quests.state[14].stars = 2; quests.state[14].progress = 2;
+  const banner = { name: 'Iron Arsenal', stars: 2, desc: 'Craft an iron spear and an iron pick' };
+  return { screen: SCREEN_PLAY, best: 1150, panel: 'craft', message: 'Vale Lantern crafted!', banner };
 }
 
 function shotQuest(game) {
   const { world, player, enemies, quests } = game;
   world.state.timeOfDay = 0.1;
-  world.state.day = 4;
+  world.state.day = 6;
   world.state.weather = 'clear';
   player.state.x = 1600;
   player.state.y = 1200;
   player.state.health = 84;
   player.state.hunger = 66;
   player.state.warmth = 95;
-  player.state.score = 2400;
-  stock(player, { wood: 18, ironIngot: 3, cooked: 3, honey: 2, hide: 4, bone: 3, crystal: 2 });
-  arm(player, ['ironAxe', 'bow', 'torch', 'spear']);
+  player.state.score = 3900;
+  stock(player, { wood: 18, ironIngot: 3, cooked: 3, honey: 2, hide: 4, bone: 3, crystal: 2, jerky: 2, valeTea: 2, meat: 3, ember: 3 });
+  arm(player, ['ironSpear', 'bow', 'lantern', 'ironPick']);
   place(world, 'campfire', 1560, 1140);
   place(world, 'shelter', 1700, 1100);
   place(world, 'furnace', 1660, 1240);
   place(world, 'workbench', 1740, 1180);
   foe(enemies, 'bear', 1800, 1320);
+  foe(enemies, 'boar', 1460, 1080);
   quests.state.forEach((q, i) => {
-    if (i < 7) { q.done = true; q.stars = i % 3 === 0 ? 3 : 2; q.progress = q.target; }
+    if (i < 12) { q.done = true; q.stars = i % 3 === 0 ? 3 : 2; q.progress = q.target; }
   });
-  quests.state[9].progress = 4;
-  const banner = { name: 'Three Nights', stars: 3, desc: 'Survive to the dawn of day 4' };
-  return { screen: SCREEN_PLAY, best: 2400, panel: null, message: '☀️ Dawn of day 4 — you survived the night!', banner };
+  // Staged progress must match what the counters would say in real play.
+  player.state.embersGathered = 3;
+  player.state.teasBrewed = 1;
+  quests.state[12].progress = 3; // Ember Harvest 3/4
+  quests.state[13].progress = 1; // A Warm Cup 1/2
+  quests.state[14].done = true; quests.state[14].stars = 2; quests.state[14].progress = 2;
+  quests.state[15].done = true; quests.state[15].stars = 3; quests.state[15].progress = 6;
+  const banner = { name: 'Five Nights', stars: 3, desc: 'Survive to the dawn of day 6' };
+  return { screen: SCREEN_PLAY, best: 3900, panel: null, message: '☀️ Dawn of day 6 — you survived the night!', banner };
 }
 
 export function stageShot(name, game) {

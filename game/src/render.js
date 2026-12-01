@@ -3,7 +3,7 @@
 // character on the world, day and night, health and hunger readouts, the
 // small inventory, something gathered, something built, and a threat.
 
-import { NODE_TYPES, RECIPES, RESOURCES, VIEW_H, VIEW_W } from './config.js';
+import { MODES, NODE_TYPES, QUESTS, RECIPES, RESOURCES, VIEW_H, VIEW_W } from './config.js';
 
 export const SCREEN_TITLE = 'title';
 export const SCREEN_PLAY = 'play';
@@ -12,7 +12,7 @@ export const SCREEN_OVER = 'over';
 
 const GROUND = ['#4a7a3a', '#557f3d', '#426e35', '#5d8a42'];
 
-const TOOL_ICONS = { axe: '🪓', pickaxe: '⛏️', spear: '🔱', bow: '🏹', torch: '🔥', knife: '🔪', ironAxe: '🪓' };
+const TOOL_ICONS = { axe: '🪓', pickaxe: '⛏️', spear: '🔱', bow: '🏹', torch: '🔥', knife: '🔪', ironAxe: '🪓', ironSpear: '🔱', ironPick: '⛏️', fishingRod: '🎣', lantern: '🏮' };
 
 export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');
@@ -106,6 +106,18 @@ export function createRenderer(canvas) {
       ctx.beginPath(); ctx.arc(x, y - 4, 10 + Math.sin(t * 6) * 2, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffd23c';
       ctx.beginPath(); ctx.arc(x, y - 6, 5, 0, Math.PI * 2); ctx.fill();
+    } else if (n.type === 'glowcapPatch') {
+      ctx.fillStyle = '#9be36b';
+      for (let i = -1; i <= 1; i += 1) {
+        ctx.beginPath(); ctx.arc(x + i * 10, y - 6, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#eaffd0';
+        ctx.beginPath(); ctx.arc(x + i * 10, y - 8, 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#9be36b';
+      }
+    } else if (n.type === 'saltRock') {
+      ctx.beginPath(); ctx.ellipse(x, y, 22, 14, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.ellipse(x - 6, y - 4, 8, 5, 0, 0, Math.PI * 2); ctx.fill();
     } else {
       // herb patch, clay pit
       ctx.beginPath(); ctx.ellipse(x, y, 18, 8, 0, 0, Math.PI * 2); ctx.fill();
@@ -118,25 +130,33 @@ export function createRenderer(canvas) {
     }
   }
 
-  function drawStructure(s, camX, camY, t, night) {
+  function drawStructure(s, camX, camY, t, night, stoked) {
     const x = s.x - camX;
     const y = s.y - camY;
     if (x < -120 || x > VIEW_W + 120 || y < -120 || y > VIEW_H + 120) return;
     if (s.kind === 'campfire') {
       ctx.fillStyle = '#6b6f7a';
       ctx.beginPath(); ctx.ellipse(x, y + 6, 22, 10, 0, 0, Math.PI * 2); ctx.fill();
-      const fl = 12 + Math.sin(t * 9) * 3;
+      // A stoked fire (T key) burns taller and brighter for a while.
+      const fl = (12 + Math.sin(t * 9) * 3) * (stoked ? 1.6 : 1);
       ctx.fillStyle = '#ff7a1a';
       ctx.beginPath(); ctx.moveTo(x - 8, y + 4); ctx.quadraticCurveTo(x, y - fl - 8, x + 8, y + 4); ctx.fill();
       ctx.fillStyle = '#ffd23c';
       ctx.beginPath(); ctx.moveTo(x - 4, y + 4); ctx.quadraticCurveTo(x, y - fl, x + 4, y + 4); ctx.fill();
       // Firelight pools on the ground at night.
       if (night) {
-        const g = ctx.createRadialGradient(x, y, 10, x, y, 150);
-        g.addColorStop(0, 'rgba(255,160,40,0.28)');
+        const g = ctx.createRadialGradient(x, y, 10, x, y, stoked ? 230 : 150);
+        g.addColorStop(0, stoked ? 'rgba(255,160,40,0.42)' : 'rgba(255,160,40,0.28)');
         g.addColorStop(1, 'rgba(255,160,40,0)');
         ctx.fillStyle = g;
-        ctx.fillRect(x - 150, y - 150, 300, 300);
+        ctx.fillRect(x - 230, y - 230, 460, 460);
+      }
+      if (stoked) {
+        ctx.fillStyle = '#ffd23c';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('STOKED!', x, y - 30);
+        ctx.textAlign = 'left';
       }
     } else if (s.kind === 'shelter') {
       ctx.fillStyle = '#8a5a2b';
@@ -195,6 +215,25 @@ export function createRenderer(canvas) {
       ctx.beginPath(); ctx.arc(x + 34, y - 10 + bob, 15, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.arc(x + 24, y - 22 + bob, 6, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.arc(x + 42, y - 22 + bob, 6, 0, Math.PI * 2); ctx.fill();
+    } else if (e.kind === 'boar') {
+      // Bulky, low, tusked — and it rears with a "!" before it charges.
+      ctx.beginPath(); ctx.ellipse(x, y + bob, 30, 16, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 28, y - 8 + bob, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f0e6d2';
+      ctx.beginPath(); ctx.moveTo(x + 36, y - 4 + bob); ctx.lineTo(x + 46, y - 10 + bob); ctx.lineTo(x + 38, y + 2 + bob); ctx.fill();
+      ctx.fillStyle = '#ff3b30'; ctx.beginPath(); ctx.arc(x + 32, y - 10 + bob, 2.5, 0, Math.PI * 2); ctx.fill();
+    } else if (e.kind === 'wisp') {
+      // A drifting ember spirit: glowing orb, flame tail, violet eyes.
+      const flick = Math.sin(t * 7 + e.id) * 3;
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = '#ff9a3c';
+      ctx.beginPath(); ctx.arc(x, y + bob, 14 + flick * 0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffd23c';
+      ctx.beginPath(); ctx.arc(x, y + bob - 2, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#b78cff';
+      ctx.beginPath(); ctx.arc(x - 5, y - 4 + bob, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 5, y - 4 + bob, 3, 0, Math.PI * 2); ctx.fill();
     } else {
       // storm crow
       ctx.beginPath(); ctx.ellipse(x, y + bob, 16, 9, 0, 0, Math.PI * 2); ctx.fill();
@@ -211,19 +250,29 @@ export function createRenderer(canvas) {
     ctx.font = 'bold 10px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(e.name.toUpperCase(), x, y - 52);
+    // A charging boar's warning, drawn last so no label can cover it.
+    if (e.telegraphT > 0) {
+      ctx.font = 'bold 30px sans-serif';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#fff';
+      ctx.strokeText('!', x, y - 72);
+      ctx.fillStyle = '#ff3b30';
+      ctx.fillText('!', x, y - 72);
+    }
     ctx.textAlign = 'left';
   }
 
-  function drawPlayer(p, camX, camY, t, hasTorch) {
+  function drawPlayer(p, camX, camY, t, hasTorch, hasLantern) {
     const x = p.x - camX;
     const y = p.y - camY;
-    // Torch glow.
-    if (hasTorch) {
-      const g = ctx.createRadialGradient(x, y, 20, x, y, 190);
+    // Torch glow — a lantern burns wider and brighter.
+    const glowR = hasLantern ? 260 : 190;
+    if (hasTorch || hasLantern) {
+      const g = ctx.createRadialGradient(x, y, 20, x, y, glowR);
       g.addColorStop(0, 'rgba(255,180,60,0.30)');
       g.addColorStop(1, 'rgba(255,180,60,0)');
       ctx.fillStyle = g;
-      ctx.fillRect(x - 190, y - 190, 380, 380);
+      ctx.fillRect(x - glowR, y - glowR, glowR * 2, glowR * 2);
     }
     const walk = Math.sin(t * 10) * 3;
     ctx.fillStyle = p.hurtFlash > 0 ? '#ff6b5e' : '#3f6fb5';
@@ -237,6 +286,13 @@ export function createRenderer(canvas) {
     if (hasTorch) {
       ctx.fillStyle = '#ff7a1a';
       ctx.beginPath(); ctx.arc(x + (p.facing > 0 ? 14 : -14), y - 10, 6, 0, Math.PI * 2); ctx.fill();
+    }
+    if (hasLantern) {
+      ctx.fillStyle = '#ffd23c';
+      ctx.fillRect(x + (p.facing > 0 ? 10 : -20), y - 16, 10, 12);
+      ctx.strokeStyle = '#8a5a2b';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x + (p.facing > 0 ? 10 : -20), y - 16, 10, 12);
     }
     // Gather flash ring.
     if (p.gatherFlash > 0) {
@@ -254,6 +310,33 @@ export function createRenderer(canvas) {
     ctx.fillStyle = '#fff';
     ctx.font = 'bold 12px sans-serif';
     ctx.fillText(label, x + 6, y + h - 5);
+  }
+
+  function drawThreatArrows(game, camX, camY) {
+    // The camera shows the danger before it arrives: red arrows at the
+    // screen edge point at threats just outside the view, with distance.
+    const { player, enemies } = game;
+    const p = player.state;
+    for (const e of enemies.list) {
+      const x = e.x - camX;
+      const y = e.y - camY;
+      if (x >= -20 && x <= VIEW_W + 20 && y >= -20 && y <= VIEW_H + 20) continue;
+      const ax = Math.max(24, Math.min(VIEW_W - 24, x));
+      const ay = Math.max(90, Math.min(VIEW_H - 70, y));
+      const ang = Math.atan2(y - ay, x - ax);
+      const d = Math.round(Math.hypot(e.x - p.x, e.y - p.y));
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(ang);
+      ctx.fillStyle = '#ff3b30';
+      ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -9); ctx.lineTo(-8, 9); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${e.name.toUpperCase()} ${d}m`, ax, ay + 22);
+      ctx.textAlign = 'left';
+    }
   }
 
   function drawHUD(game, screen) {
@@ -274,7 +357,7 @@ export function createRenderer(canvas) {
     ctx.fillText(`DAY ${world.state.day}  •  ${world.clockLabel()}  ${night ? '🌙 NIGHT' : '☀️ DAY'}`, VIEW_W / 2, 30);
     ctx.font = '13px sans-serif';
     ctx.fillStyle = '#ffd23c';
-    ctx.fillText(`${world.state.weather.toUpperCase()}${world.state.storm ? ' — STORM!' : ''}   •   SCORE ${p.score}   •   ★ ${quests.totalStars}/30`, VIEW_W / 2, 48);
+    ctx.fillText(`${world.state.weather.toUpperCase()}${world.state.storm ? ' — STORM!' : ''}   •   SCORE ${p.score}   •   ★ ${quests.totalStars}/${QUESTS.length * 3}`, VIEW_W / 2, 48);
     ctx.textAlign = 'left';
     // Top-right: nearest threat warning.
     if (enemies.list.length > 0) {
@@ -339,7 +422,7 @@ export function createRenderer(canvas) {
     });
     ctx.fillStyle = '#ccc';
     ctx.font = '11px sans-serif';
-    ctx.fillText('WASD move • Click gather / attack • E gather • C craft • B build • Q eat • H bandage • Space dodge', 16, VIEW_H - 62);
+    ctx.fillText('WASD move • Click gather / attack • E gather • C craft • B build • T stoke fire • Q eat • H bandage • Space dodge', 16, VIEW_H - 62);
     void screen;
   }
 
@@ -357,21 +440,42 @@ export function createRenderer(canvas) {
     ctx.textAlign = 'center';
     ctx.fillText(panel === 'craft' ? 'CRAFTING — what you can make' : 'BUILDING — raise your camp', VIEW_W / 2, 126);
     ctx.textAlign = 'left';
-    ctx.font = '14px sans-serif';
     const list = panel === 'craft' ? RECIPES.filter((r) => r.kind !== 'build') : RECIPES.filter((r) => r.kind === 'build');
+    // Two columns once the list outgrows one (24 recipes now): 9 rows a column.
+    const twoCol = list.length > 10;
+    const colW = twoCol ? 300 : 600;
+    // Shrink a line until it fits its column — a long cost must never run
+    // past the panel's edge (caught in the first screenshot pass).
+    function fitLine(text, startPx) {
+      let px = startPx;
+      ctx.font = `bold ${px}px sans-serif`;
+      while (px > 10 && ctx.measureText(text).width > colW) { px -= 1; ctx.font = `bold ${px}px sans-serif`; }
+      return px;
+    }
+    function fitDesc(text) {
+      let px = 12;
+      ctx.font = `${px}px sans-serif`;
+      while (px > 10 && ctx.measureText(text).width > colW) { px -= 1; ctx.font = `${px}px sans-serif`; }
+      return px;
+    }
     list.forEach((r, i) => {
-      const y = 156 + i * 34;
+      const col = twoCol ? Math.floor(i / 9) : 0;
+      const row = twoCol ? i % 9 : i;
+      const x0 = VIEW_W / 2 - 310 + col * 320;
+      const y = 156 + row * 44;
       const ok = game.craft.canCraft(r).ok;
+      const line = `${i + 1}. ${r.name} — ${Object.entries(r.cost).map(([id, n]) => `${n} ${RESOURCES[id]?.name ?? id}`).join(' + ')}`;
+      const px = fitLine(line, 14);
       ctx.fillStyle = ok ? '#fff' : '#888';
-      ctx.fillText(`${i + 1}. ${r.name} — ${Object.entries(r.cost).map(([id, n]) => `${n} ${RESOURCES[id]?.name ?? id}`).join(' + ')}`, VIEW_W / 2 - 300, y);
+      ctx.fillText(line, x0, y);
+      ctx.font = `${fitDesc(r.desc)}px sans-serif`;
       ctx.fillStyle = '#aaa';
-      ctx.font = '12px sans-serif';
-      ctx.fillText(r.desc, VIEW_W / 2 - 300, y + 14);
+      ctx.fillText(r.desc, x0, y + 14);
       ctx.font = '14px sans-serif';
     });
     ctx.fillStyle = '#ccc';
     ctx.font = '13px sans-serif';
-    ctx.fillText('Press the number key to craft/build • C / B / Esc to close', VIEW_W / 2 - 300, 570);
+    ctx.fillText('Press the number key or click a row to craft/build • C / B / Esc to close', VIEW_W / 2 - 300, 570);
   }
 
   function draw(state, screen, best, panel, message, banner) {
@@ -385,9 +489,9 @@ export function createRenderer(canvas) {
 
     drawGround(world, camX, camY, t);
     for (const n of world.state.nodes) drawNode(n, camX, camY, t);
-    for (const s of world.state.structures) drawStructure(s, camX, camY, t, night);
+    for (const s of world.state.structures) drawStructure(s, camX, camY, t, night, world.state.stokedT > 0);
     for (const e of enemies.list) drawEnemy(e, camX, camY, t);
-    drawPlayer(p, camX, camY, t, p.hotbar.includes('torch'));
+    drawPlayer(p, camX, camY, t, p.hotbar.includes('torch'), p.hotbar.includes('lantern'));
 
     // Weather overlays.
     if (world.state.weather === 'rain') {
@@ -402,6 +506,15 @@ export function createRenderer(canvas) {
     if (world.state.weather === 'fog') {
       ctx.fillStyle = 'rgba(200,200,200,0.22)';
       ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    }
+    if (world.state.weather === 'emberfall') {
+      // The vale's namesake: orange ash drifts down, glowing faintly.
+      for (let i = 0; i < 70; i += 1) {
+        const ex = (i * 211 + t * 30) % VIEW_W;
+        const ey = (i * 137 + t * 55) % VIEW_H;
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(255,210,60,0.85)' : 'rgba(255,122,26,0.7)';
+        ctx.beginPath(); ctx.arc(ex, ey, i % 3 === 0 ? 2.5 : 1.8, 0, Math.PI * 2); ctx.fill();
+      }
     }
 
     // Day-night overlay: dusk falls, the world darkens, the moon rises.
@@ -423,6 +536,9 @@ export function createRenderer(canvas) {
       ctx.fillStyle = '#ffd23c';
       ctx.beginPath(); ctx.arc(Math.min(sunX, VIEW_W - 80), 70, 24, 0, Math.PI * 2); ctx.fill();
     }
+
+    // Off-screen threat arrows: the camera shows danger before it arrives.
+    drawThreatArrows(state, camX, camY);
 
     if (screen === SCREEN_PLAY || screen === SCREEN_PAUSED) drawHUD(state, screen);
     drawPanels(state, panel);
@@ -469,13 +585,29 @@ export function createRenderer(canvas) {
       ctx.font = '16px sans-serif';
       ctx.fillStyle = '#cfe8c0';
       ctx.fillText('Gather by day. Build by dusk. Survive the night.', VIEW_W / 2, 300);
-      ctx.fillText('24 resources  •  18 recipes  •  10 star-scored quests  •  wolves, stalkers, bears', VIEW_W / 2, 330);
+      ctx.fillText('29 resources  •  24 recipes  •  16 star-scored quests  •  6 threats  •  5 weathers  •  3 modes', VIEW_W / 2, 330);
       ctx.fillStyle = '#ffd23c';
       ctx.font = 'bold 20px sans-serif';
       ctx.fillText('Press ENTER to begin — WASD to move, click to gather and fight', VIEW_W / 2, 400);
+      // Mode pick: 1 Story Vale, 2 Ember Rush, 3 Hard Frost.
+      const modeIndex = state.modeIndex ?? 0;
+      ctx.font = 'bold 16px sans-serif';
+      MODES.forEach((m, i) => {
+        const bx = VIEW_W / 2 - 330 + i * 226;
+        ctx.fillStyle = i === modeIndex ? 'rgba(255,210,60,0.25)' : 'rgba(0,0,0,0.5)';
+        ctx.fillRect(bx, 460, 216, 54);
+        ctx.strokeStyle = i === modeIndex ? '#ffd23c' : '#666';
+        ctx.strokeRect(bx, 460, 216, 54);
+        ctx.fillStyle = i === modeIndex ? '#ffd23c' : '#fff';
+        ctx.fillText(`${i + 1}. ${m.name}`, bx + 108, 480);
+        ctx.fillStyle = '#cfe8c0';
+        ctx.font = '12px sans-serif';
+        ctx.fillText(m.desc, bx + 108, 500);
+        ctx.font = 'bold 16px sans-serif';
+      });
       ctx.fillStyle = '#aaa';
       ctx.font = '14px sans-serif';
-      ctx.fillText(`Best score: ${best}`, VIEW_W / 2, 440);
+      ctx.fillText(`Best score: ${best}`, VIEW_W / 2, 550);
       ctx.textAlign = 'left';
     }
     if (screen === SCREEN_PAUSED) {
@@ -496,7 +628,7 @@ export function createRenderer(canvas) {
       ctx.fillText('THE VALE CLAIMS YOU', VIEW_W / 2, 260);
       ctx.fillStyle = '#fff';
       ctx.font = '22px sans-serif';
-      ctx.fillText(`You survived ${world.state.day} day${world.state.day === 1 ? '' : 's'}  •  Score ${p.score}  •  ★ ${quests.totalStars}/30  •  ${p.kills} kills`, VIEW_W / 2, 310);
+      ctx.fillText(`You survived ${world.state.day} day${world.state.day === 1 ? '' : 's'}  •  Score ${p.score}  •  ★ ${quests.totalStars}/${QUESTS.length * 3}  •  ${p.kills} kills`, VIEW_W / 2, 310);
       ctx.fillText(`Gathered ${p.gathered} resources  •  Best ${best}`, VIEW_W / 2, 344);
       ctx.fillStyle = '#ffd23c';
       ctx.font = 'bold 18px sans-serif';
