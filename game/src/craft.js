@@ -53,6 +53,14 @@ export function createCraft(world, player) {
     } else if (recipe.id === 'mushSoup') {
       player.addItem('mushSoup', 1);
       player.state.dishesCooked += 1;
+    } else if (recipe.id === 'moonTea') {
+      player.addItem('moonTea', 1);
+      player.state.dishesCooked += 1;
+    } else if (recipe.id === 'amberAmulet') {
+      // Worn, not carried: amber warms the body and sweetens Bram's prices.
+      player.state.amulet = true;
+      player.state.maxHealth += 25;
+      player.state.health = Math.min(player.state.maxHealth, player.state.health + 25);
     } else if (recipe.id === 'warmCoat') {
       // Worn, not carried: the coat leaves the hotbar free for tools.
       player.state.coat = true;

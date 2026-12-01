@@ -1,4 +1,4 @@
-// Emberfall — quests: twenty-two structured goals with star scoring.
+// Emberfall — quests: twenty-six structured goals with star scoring.
 // One file, one job: it watches the player's numbers and pays stars and
 // score the moment a goal is met. Stars are earned by speed: finish a quest
 // early and it pays 3 stars, late and it pays 1.
@@ -34,6 +34,10 @@ export function createQuests() {
       case 'sevenNights': return Math.min(q.target, world.state.day);
       case 'fullKit': return (player.state.hotbar.includes('ironSword') ? 1 : 0) + (player.state.hotbar.includes('ironAxe') ? 1 : 0) + (player.state.hotbar.includes('ironPick') ? 1 : 0);
       case 'trapper': return Math.min(q.target, world.state.trapsCaught);
+      case 'firstTrade': return Math.min(q.target, player.state.tradesMade);
+      case 'coinHoard': return Math.min(q.target, player.count('coin'));
+      case 'amberCharm': return player.state.amulet ? 1 : 0;
+      case 'marketDay': return Math.min(q.target, player.state.tradesMade);
       default: return 0;
     }
   }

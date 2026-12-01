@@ -10,16 +10,17 @@ dusk, survive the night in the Ashen Vale.
 
 ## The survival loop
 
-- **Gather** — 34 resources from 18 node kinds: wood, stone, flint, fiber,
+- **Gather** — 37 resources from 20 node kinds: wood, stone, flint, fiber,
   berries, mushrooms, herbs, clay, iron ore, coal, honey, fish, meat, glowcaps,
-  salt, crystal, snowberries, obsidian and spring water — plus jam and soup
-  cooked from them. Tools change
+  salt, crystal, snowberries, obsidian and spring water — plus amber, moonpetals
+  and Vale Coins, and jam and soup cooked from them. Tools change
   the yield: the axe and pick double your work, the fishing rod triples your
   catch at the lake.
-- **Craft & build** — 30 recipes: torch, vale lantern, axe, pick, spear, bow,
+- **Craft & build** — 33 recipes: torch, vale lantern, axe, pick, spear, bow,
   fishing rod, campfire, workbench, shelter, spike wall, snare trap, furnace,
   bedroll, jerky, vale tea and the iron tools they unlock — plus the iron sword,
-  obsidian blade, warm coat, snowberry jam, mushroom soup and a watchtower.
+  obsidian blade, warm coat, snowberry jam, mushroom soup, a watchtower, the
+  amber amulet, moonpetal tea and a market stall.
   Cooking needs a campfire; smelting needs a furnace.
 - **Day & night** — a 100-second day with a real sun arc, dusk, and a dark
   night lit by torch and campfire. Night brings cold, and cold drains health
@@ -29,13 +30,20 @@ dusk, survive the night in the Ashen Vale.
   from day 3, charging ash boars from day 2 (watch for the "!" — dodge the
   rush), ember wisps in the dark and the emberfall, storm crows when the
   weather turns, and the **Ember Warden** — a 200 HP boss that stalks the vale
-  from day 5, with its own health bar. Spike walls hurt them; torches, lanterns,
+  from day 5, with its own health bar, and **frost wolves** that hunt in the
+  snow. Spike walls hurt them; torches, lanterns,
   campfires and watchtowers keep stalkers at bay.
-- **Quests** — 22 star-scored goals (66 stars): First Light, First Fire, Stock the
+- **Trade** — Bram the Wandering Trader walks the vale from day 2 with his
+  cart: sell surplus wood, hide and honey for Vale Coins, then spend coins on
+  iron ingots, crystal and amber — the scarce things, without the grind. Six
+  deals a day, restocked at dawn; build a Market Stall and he camps at your
+  camp with double stock. Wear the Amber Amulet and he pays you one coin more.
+- **Quests** — 26 star-scored goals (78 stars): First Light, First Fire, Stock the
   Larder, Tool Up, Fortify the Camp, Wolf Hunter, Night Watch, Iron Age,
   A Hot Feast, Three Nights — plus First Catch, Boar Hunter, Ember Harvest,
   A Warm Cup, Iron Arsenal, Five Nights, High Watch, Warden Slayer, Master Chef,
-  Seven Nights, Full Iron Kit and Trapper. Finish early for 3 stars.
+  Seven Nights, Full Iron Kit, Trapper, First Trade, Coin Hoard, Amber Charm
+  and Market Day. Finish early for 3 stars.
 - **Weather** — clear, rain, fog, wind, emberfall and snow; rain chills you faster,
   fog hides the danger until it is close, emberfall brings the wisps out, and
   snow slows every hunter down.
@@ -63,6 +71,7 @@ Open http://localhost:8080 in desktop Chrome. Keyboard + mouse:
 | `E` | Gather in front of you |
 | `C` | Crafting panel (number keys or click a row to craft) |
 | `B` | Building panel (number keys or click a row to build) |
+| `X` | Trade with Bram when he is near (number keys or click a row to trade) |
 | `F` | Smelt iron at a furnace |
 | `T` | Stoke a nearby campfire (2 wood → +40 warmth, bright fire 20s) |
 | `Q` | Eat the best food in your pack |

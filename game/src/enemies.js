@@ -31,6 +31,7 @@ export function createEnemies(random) {
       const d = random.range(520, 700);
       let kind;
       if (world.state.day >= 5 && !list.some((e) => e.kind === 'warden') && random.next() < 0.12) kind = 'warden';
+      else if (world.state.weather === 'snow' && random.next() < 0.3) kind = 'frostWolf';
       else if (world.state.weather === 'emberfall' && random.next() < 0.5) kind = 'wisp';
       else if (night) kind = random.next() < 0.7 ? 'stalker' : random.next() < 0.6 ? 'wisp' : 'wolf';
       else if (world.state.day >= 3 && random.next() < 0.15) kind = 'bear';
@@ -104,7 +105,7 @@ export function createEnemies(random) {
         player.state.kills += 1;
         if (dead.kind === 'boar') player.state.boarKills += 1;
         if (dead.kind === 'warden') player.state.wardenKills += 1;
-        const base = dead.kind === 'warden' ? 400 : dead.kind === 'bear' ? 150 : dead.kind === 'stalker' ? 100 : dead.kind === 'boar' ? 80 : dead.kind === 'wisp' ? 80 : 50;
+        const base = dead.kind === 'warden' ? 400 : dead.kind === 'bear' ? 150 : dead.kind === 'stalker' ? 100 : dead.kind === 'boar' ? 80 : dead.kind === 'wisp' ? 80 : dead.kind === 'frostWolf' ? 70 : 50;
         player.state.score += Math.round(base * (player.state.scoreMult || 1));
         list.splice(i, 1);
       }

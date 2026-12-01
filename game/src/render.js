@@ -4,7 +4,7 @@
 // small inventory, something gathered, something built, and a threat.
 
 import { MODES, NODE_TYPES, QUESTS, VIEW_H, VIEW_W } from './config.js';
-import { drawHUD, drawPanels } from './hud.js';
+import { drawHUD, drawPanels, drawTradePanel } from './hud.js';
 
 export const SCREEN_TITLE = 'title';
 export const SCREEN_PLAY = 'play';
@@ -129,6 +129,20 @@ export function createRenderer(canvas) {
       ctx.beginPath(); ctx.moveTo(x - 8, y - 4); ctx.lineTo(x, y - 26); ctx.lineTo(x + 8, y - 4); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,0.35)';
       ctx.beginPath(); ctx.ellipse(x - 8, y - 6, 8, 4, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (n.type === 'amberStone') {
+      ctx.beginPath(); ctx.ellipse(x, y, 26, 18, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffd23c';
+      ctx.beginPath(); ctx.moveTo(x - 8, y - 4); ctx.lineTo(x, y - 28); ctx.lineTo(x + 8, y - 4); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.beginPath(); ctx.ellipse(x - 8, y - 6, 8, 4, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (n.type === 'moonpetalPatch') {
+      ctx.fillStyle = spec.color;
+      for (let i = -1; i <= 1; i += 1) {
+        ctx.beginPath(); ctx.arc(x + i * 11, y - 6, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(x + i * 11, y - 8, 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = spec.color;
+      }
     } else if (n.type === 'spring') {
       ctx.fillStyle = '#2f6b9a';
       ctx.beginPath(); ctx.ellipse(x, y, 24, 12, 0, 0, Math.PI * 2); ctx.fill();
@@ -205,6 +219,24 @@ export function createRenderer(canvas) {
     } else if (s.kind === 'bed') {
       ctx.fillStyle = '#c9a06a'; ctx.fillRect(x - 24, y - 6, 48, 12);
       ctx.fillStyle = '#f0e6d2'; ctx.fillRect(x - 24, y - 10, 16, 8);
+    } else if (s.kind === 'marketStall') {
+      // Bram's roofed stall: striped awning, a counter of goods, a coin sign.
+      ctx.fillStyle = '#8a5a2b';
+      ctx.fillRect(x - 30, y - 10, 60, 12);
+      ctx.fillStyle = '#a83226';
+      ctx.fillRect(x - 34, y - 34, 68, 10);
+      ctx.fillStyle = '#f0e6d2';
+      ctx.fillRect(x - 22, y - 34, 12, 10);
+      ctx.fillRect(x + 2, y - 34, 12, 10);
+      ctx.fillStyle = '#e8a91c';
+      ctx.beginPath(); ctx.arc(x - 18, y - 16, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y - 16, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 18, y - 16, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffd23c';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('MARKET STALL', x, y - 42);
+      ctx.textAlign = 'left';
     } else if (s.kind === 'watchtower') {
       // High ground with a flag: tall legs, a platform, and a waving banner.
       ctx.fillStyle = '#6b4a26';
@@ -237,6 +269,16 @@ export function createRenderer(canvas) {
       ctx.beginPath(); ctx.moveTo(x + 18, y - 16 + bob); ctx.lineTo(x + 22, y - 26 + bob); ctx.lineTo(x + 26, y - 16 + bob); ctx.fill();
       ctx.beginPath(); ctx.moveTo(x - 24, y + bob); ctx.lineTo(x - 38, y - 8 + bob); ctx.lineTo(x - 34, y + 6 + bob); ctx.fill();
       ctx.fillStyle = '#ff3b30'; ctx.beginPath(); ctx.arc(x + 28, y - 10 + bob, 2.5, 0, Math.PI * 2); ctx.fill();
+    } else if (e.kind === 'frostWolf') {
+      // A pale hunter of the snow: white coat, blue eyes, frost on its back.
+      ctx.beginPath(); ctx.ellipse(x, y + bob, 26, 13, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 24, y - 8 + bob, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x + 18, y - 16 + bob); ctx.lineTo(x + 22, y - 26 + bob); ctx.lineTo(x + 26, y - 16 + bob); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x - 24, y + bob); ctx.lineTo(x - 38, y - 8 + bob); ctx.lineTo(x - 34, y + 6 + bob); ctx.fill();
+      ctx.fillStyle = '#4fa8e8'; ctx.beginPath(); ctx.arc(x + 28, y - 10 + bob, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#9fd8ff';
+      ctx.beginPath(); ctx.arc(x - 6, y - 8 + bob, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 4, y - 4 + bob, 2, 0, Math.PI * 2); ctx.fill();
     } else if (e.kind === 'stalker') {
       ctx.globalAlpha = 0.92;
       ctx.beginPath(); ctx.ellipse(x, y + bob, 18, 26, 0, 0, Math.PI * 2); ctx.fill();
@@ -351,6 +393,48 @@ export function createRenderer(canvas) {
     }
   }
 
+  function drawTrader(trader, camX, camY, t, playerNear) {
+    if (!trader || !trader.state.visible) return;
+    const x = trader.state.x - camX;
+    const y = trader.state.y - camY;
+    if (x < -100 || x > VIEW_W + 100 || y < -100 || y > VIEW_H + 100) return;
+    const bob = Math.sin(t * 3) * 1.5;
+    // His cart: a wooden barrow piled with goods, wheels turning nowhere.
+    ctx.fillStyle = '#6b4a26';
+    ctx.beginPath(); ctx.arc(x - 34, y + 8, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + 26, y + 8, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#8a5a2b';
+    ctx.fillRect(x - 44, y - 12, 80, 16);
+    ctx.fillStyle = '#e8a91c';
+    ctx.beginPath(); ctx.arc(x - 26, y - 16, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#7fd4e8';
+    ctx.beginPath(); ctx.arc(x - 8, y - 16, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e8912d';
+    ctx.beginPath(); ctx.arc(x + 10, y - 16, 5, 0, Math.PI * 2); ctx.fill();
+    // Bram: a purple robe, a wide hat, a beard, and a coin purse at his belt.
+    ctx.fillStyle = '#5a3d99';
+    ctx.fillRect(x - 13, y - 26 + bob * 0.3, 26, 30);
+    ctx.fillStyle = '#e8c39a';
+    ctx.beginPath(); ctx.arc(x, y - 34, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#3a2b5c';
+    ctx.beginPath(); ctx.ellipse(x, y - 42, 16, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e8e2d0';
+    ctx.beginPath(); ctx.arc(x, y - 26, 6, 0, Math.PI); ctx.fill();
+    ctx.fillStyle = '#ffd23c';
+    ctx.beginPath(); ctx.arc(x + 12, y + 2, 4, 0, Math.PI * 2); ctx.fill();
+    // Name tag + the trade prompt, drawn last so nothing can cover it.
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🧳 BRAM THE TRADER', x, y - 52);
+    if (playerNear) {
+      ctx.fillStyle = '#ffd23c';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText('Press X to trade!', x, y - 66);
+    }
+    ctx.textAlign = 'left';
+  }
+
   function drawThreatArrows(game, camX, camY) {
     // The camera shows the danger before it arrives: red arrows at the
     // screen edge point at threats just outside the view, with distance.
@@ -379,7 +463,7 @@ export function createRenderer(canvas) {
   }
 
   function draw(state, screen, best, panel, message, banner) {
-    const { world, player, enemies, quests } = state;
+    const { world, player, enemies, quests, trader } = state;
     const t = world.state.elapsed;
     const p = player.state;
     const camX = Math.max(0, Math.min(3200 - VIEW_W, p.x - VIEW_W / 2));
@@ -391,6 +475,7 @@ export function createRenderer(canvas) {
     for (const n of world.state.nodes) drawNode(n, camX, camY, t);
     for (const s of world.state.structures) drawStructure(s, camX, camY, t, night, world.state.stokedT > 0);
     for (const e of enemies.list) drawEnemy(e, camX, camY, t);
+    drawTrader(trader, camX, camY, t, trader ? trader.nearPlayer(player) : false);
     drawPlayer(p, camX, camY, t, p.hotbar.includes('torch'), p.hotbar.includes('lantern'));
 
     // Weather overlays.
@@ -452,7 +537,8 @@ export function createRenderer(canvas) {
     drawThreatArrows(state, camX, camY);
 
     if (screen === SCREEN_PLAY || screen === SCREEN_PAUSED) drawHUD(ctx, state, screen);
-    drawPanels(ctx, state, panel);
+    if (panel === 'trade') drawTradePanel(ctx, state);
+    else drawPanels(ctx, state, panel);
 
     // Floating message line (gather / craft feedback).
     if (message) {
@@ -496,7 +582,7 @@ export function createRenderer(canvas) {
       ctx.font = '16px sans-serif';
       ctx.fillStyle = '#cfe8c0';
       ctx.fillText('Gather by day. Build by dusk. Survive the night.', VIEW_W / 2, 300);
-      ctx.fillText('34 resources  •  30 recipes  •  22 star-scored quests  •  7 threats  •  6 weathers  •  4 modes', VIEW_W / 2, 330);
+      ctx.fillText('37 resources  •  33 recipes  •  26 star-scored quests  •  8 threats  •  6 weathers  •  4 modes', VIEW_W / 2, 330);
       ctx.fillStyle = '#ffd23c';
       ctx.font = 'bold 20px sans-serif';
       ctx.fillText('Press ENTER to begin — WASD to move, click to gather and fight', VIEW_W / 2, 400);

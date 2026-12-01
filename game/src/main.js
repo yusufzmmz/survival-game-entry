@@ -15,9 +15,11 @@ import { createCraft } from './craft.js';
 import { createEnemies } from './enemies.js';
 import { createQuests } from './quests.js';
 import { createAudio } from './audio.js';
+import { createTrader } from './trader.js';
+import { PANEL_ROWS_PER_COL, PANEL_ROW_H, PANEL_ROW_Y, TRADE_ROW_Y } from './hud.js';
 import {
   ACTION_BUILD, ACTION_CONFIRM, ACTION_CRAFT, ACTION_DODGE, ACTION_EAT,
-  ACTION_GATHER, ACTION_HEAL, ACTION_PAUSE, createInput,
+  ACTION_GATHER, ACTION_HEAL, ACTION_PAUSE, ACTION_TRADE, createInput,
 } from './input.js';
 import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
 import { stageShot } from './shots.js';
@@ -38,6 +40,7 @@ const gather = createGather(world, player);
 const craft = createCraft(world, player);
 const enemies = createEnemies(random);
 const quests = createQuests();
+const trader = createTrader(random, world);
 const audio = createAudio();
 const renderer = createRenderer(canvas);
 
@@ -48,7 +51,7 @@ function saveBest(value) {
   try { window.localStorage.setItem(BEST_KEY, String(value)); } catch { /* storage off: best lasts this visit */ }
 }
 
-const game = { world, player, enemies, quests, gather, craft, modeIndex: 0 };
+const game = { world, player, enemies, quests, gather, craft, trader, modeIndex: 0 };
 
 function applyMode() {
   const mode = MODES[game.modeIndex] ?? MODES[0];
@@ -120,10 +123,28 @@ function runGame() {
     }
     if (input.wasPressed(ACTION_DODGE)) player.dodge(mx || p.facing, my);
 
-    // Panels: C craft, B build, number keys craft inside a panel.
+    // Panels: C craft, B build, X trade near Bram; number keys act inside.
     if (input.wasPressed(ACTION_CRAFT)) panel = panel === 'craft' ? null : 'craft';
     if (input.wasPressed(ACTION_BUILD)) panel = panel === 'build' ? null : 'build';
-    if (panel) {
+    if (input.wasPressed(ACTION_TRADE)) {
+      if (panel === 'trade') panel = null;
+      else if (trader.nearPlayer(player)) panel = 'trade';
+    }
+    if (panel === 'trade') {
+      const slot = input.hotbarSlot();
+      if (slot >= 0 && slot < trader.offers.length) {
+        if (trader.trade(trader.offers[slot].id, player)) audio.craft();
+      }
+      // Click a row to trade it too. Trade rows share the panel geometry.
+      const mouse = input.mouse();
+      if (input.takeClick()) {
+        const row = Math.floor((mouse.y - TRADE_ROW_Y) / PANEL_ROW_H);
+        if (row >= 0 && row < trader.offers.length) {
+          if (trader.trade(trader.offers[row].id, player)) audio.craft();
+        }
+      }
+      if (input.wasPressed(ACTION_CONFIRM)) panel = null;
+    } else if (panel) {
       const list = panel === 'craft' ? RECIPES.filter((r) => r.kind !== 'build') : RECIPES.filter((r) => r.kind === 'build');
       const slot = input.hotbarSlot();
       if (slot >= 0 && slot < list.length) {
@@ -131,14 +152,14 @@ function runGame() {
         if (made) audio.craft();
       }
       // Click a row to craft it too — the only way to reach rows past key 9.
-      // Panel geometry (see render.js drawPanels): rows start at y 146, 40px
-      // apart, 11 rows a column; a second column starts past x 640.
+      // Panel geometry lives in hud.js: PANEL_ROW_Y / PANEL_ROW_H /
+      // PANEL_ROWS_PER_COL; a second column starts past x 640.
       const mouse = input.mouse();
       if (input.takeClick()) {
-        const twoCol = list.length > 10;
+        const twoCol = list.length > PANEL_ROWS_PER_COL;
         const col = twoCol && mouse.x > 640 ? 1 : 0;
-        const row = Math.floor((mouse.y - 146) / 40);
-        const idx = col * 11 + row;
+        const row = Math.floor((mouse.y - PANEL_ROW_Y) / PANEL_ROW_H);
+        const idx = col * PANEL_ROWS_PER_COL + row;
         if (row >= 0 && idx >= 0 && idx < list.length) {
           const made = craft.craft(list[idx].id);
           if (made) audio.craft();
@@ -172,11 +193,12 @@ function runGame() {
     const slot = input.hotbarSlot();
     if (slot >= 0 && slot < HOTBAR_SIZE && !panel) p.selected = slot;
 
-    // World, threats, quests, body.
+    // World, threats, quests, trader, body.
     const nearFire = world.nearestStructure(p.x, p.y, 'campfire', 180) != null;
     const inShelter = world.nearestStructure(p.x, p.y, 'shelter', 90) != null;
     world.step(dt);
     enemies.update(dt, player, world);
+    trader.update(dt, player);
     // The Warm Coat halves the cold's bite; snow chills like rain.
     const cold = p.coldMult * (p.coat ? 0.5 : 1);
     player.tick(dt, night, nearFire, inShelter, world.state.weather === 'rain' || world.state.weather === 'snow', cold);
@@ -187,8 +209,10 @@ function runGame() {
     // Messages from the subsystems, newest wins.
     const g = gather.message(dt);
     const c = craft.message(dt);
+    const tr = trader.message(dt);
     if (g) { message = g; messageT = 2.2; }
     if (c) { message = c; messageT = 2.5; }
+    if (tr) { message = tr; messageT = 2.5; }
     messageT = Math.max(0, messageT - dt);
     if (messageT <= 0) message = '';
 

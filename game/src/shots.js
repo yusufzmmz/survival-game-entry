@@ -21,7 +21,7 @@ function foe(enemies, kind, x, y) {
 }
 
 function shotDay(game) {
-  const { world, player, enemies, quests } = game;
+  const { world, player, enemies, quests, trader } = game;
   world.state.timeOfDay = 0.3;
   world.state.day = 1;
   world.state.weather = 'clear';
@@ -31,7 +31,7 @@ function shotDay(game) {
   player.state.hunger = 78;
   player.state.warmth = 100;
   player.state.score = 340;
-  stock(player, { wood: 14, stone: 9, fiber: 6, berry: 3, flint: 3, mushroom: 2, herb: 2, meat: 2, salt: 1 });
+  stock(player, { wood: 14, stone: 9, fiber: 6, berry: 3, flint: 3, mushroom: 2, herb: 2, meat: 2, salt: 1, coin: 6 });
   arm(player, ['axe', 'pickaxe', 'spear', 'torch']);
   place(world, 'campfire', 1560, 1130);
   place(world, 'shelter', 1700, 1100);
@@ -42,6 +42,14 @@ function shotDay(game) {
   world.addNode('snowberryBush', 1500, 1380);
   world.addNode('spring', 1700, 1380);
   world.addNode('obsidianRock', 1330, 1420);
+  // Rev5: Bram the Trader camps by the shelter with his cart, and the new
+  // amber and moonpetal nodes grow in frame. He is staged visible on day 1
+  // for the cover; in live play he first appears at dawn of day 2.
+  trader.state.visible = true;
+  trader.state.x = 1740;
+  trader.state.y = 1330;
+  world.addNode('amberStone', 1200, 1350);
+  world.addNode('moonpetalPatch', 1900, 1400);
   foe(enemies, 'wolf', 1760, 1300);
   foe(enemies, 'wolf', 1450, 1050);
   // A third wolf far from the second: name tags must never collide.
@@ -60,7 +68,7 @@ function shotDay(game) {
   quests.state[16].done = true; quests.state[16].stars = 3; quests.state[16].progress = 1; // High Watch: the tower stands
   player.state.fishCaught = 2;
   quests.state[10].progress = 2; // First Catch: 2/3 fish
-  return { screen: SCREEN_PLAY, best: 340, panel: null, message: 'Oak cleared! +4 wood, +2 apple', banner: null };
+  return { screen: SCREEN_PLAY, best: 340, panel: null, message: '🧳 Bram the Trader is in camp — press X to trade!', banner: null };
 }
 
 function shotNight(game) {
@@ -102,7 +110,7 @@ function shotBuild(game) {
   player.state.warmth = 88;
   player.state.score = 1150;
   player.state.coat = true; // the Warm Coat reads on the HUD, top-left
-  stock(player, { wood: 22, stone: 14, fiber: 10, rope: 2, flint: 4, clay: 6, iron: 4, coal: 3, ironIngot: 3, crystal: 2, ember: 2, meat: 2, salt: 1, obsidian: 2, snowberry: 3, water: 2, hide: 4 });
+  stock(player, { wood: 22, stone: 14, fiber: 10, rope: 2, flint: 4, clay: 6, iron: 4, coal: 3, ironIngot: 3, crystal: 2, ember: 2, meat: 2, salt: 1, obsidian: 2, snowberry: 3, water: 2, hide: 4, amber: 2, moonpetal: 3, honey: 2 });
   arm(player, ['ironSpear', 'ironPick', 'torch', 'ironSword']);
   place(world, 'campfire', 1560, 1140);
   place(world, 'shelter', 1700, 1100);
@@ -122,7 +130,7 @@ function shotBuild(game) {
 }
 
 function shotQuest(game) {
-  const { world, player, enemies, quests } = game;
+  const { world, player, enemies, quests, trader } = game;
   world.state.timeOfDay = 0.1;
   world.state.day = 6;
   world.state.weather = 'clear';
@@ -133,7 +141,9 @@ function shotQuest(game) {
   player.state.warmth = 95;
   player.state.score = 3900;
   player.state.coat = true; // the Warm Coat reads on the HUD, top-left
-  stock(player, { wood: 18, ironIngot: 3, cooked: 3, honey: 2, hide: 4, bone: 3, crystal: 2, jerky: 2, valeTea: 2, meat: 3, ember: 3, obsidian: 2, snowberry: 4, water: 2, mushSoup: 1, snowJam: 1 });
+  player.state.amulet = true; // Rev5: the Amber Amulet reads on the HUD too
+  player.state.tradesMade = 3;
+  stock(player, { wood: 18, ironIngot: 3, cooked: 3, honey: 2, hide: 4, bone: 3, crystal: 2, jerky: 2, valeTea: 2, meat: 3, ember: 3, obsidian: 2, snowberry: 4, water: 2, mushSoup: 1, snowJam: 1, coin: 24, amber: 2, moonpetal: 3, moonTea: 1 });
   arm(player, ['ironSword', 'ironSpear', 'bow', 'lantern', 'ironPick']);
   place(world, 'campfire', 1560, 1140);
   place(world, 'shelter', 1700, 1100);
@@ -141,6 +151,11 @@ function shotQuest(game) {
   place(world, 'workbench', 1740, 1180);
   // The tower stands clear of the quest banner (top-center) and the bear.
   place(world, 'watchtower', 2000, 1150);
+  // Rev5: the Market Stall stands by the camp and Bram waits beside it.
+  place(world, 'marketStall', 1900, 1420);
+  trader.state.visible = true;
+  trader.state.x = 1960;
+  trader.state.y = 1460;
   foe(enemies, 'bear', 1800, 1320);
   foe(enemies, 'boar', 1460, 1080);
   // The boss: day 6, so the Ember Warden may hunt — its red boss bar reads
@@ -163,6 +178,12 @@ function shotQuest(game) {
   quests.state[19].progress = 6; // Seven Nights 6/8
   quests.state[20].progress = 2; // Full Iron Kit 2/3: sword + pick carried, axe not yet
   quests.state[21].progress = 1; // Trapper 1/2
+  // Rev5 quests, staged to match the counters: 3 trades made, 24 coins held,
+  // the amulet worn — all four done (finished across days 2-4, hence 3 stars).
+  quests.state[22].done = true; quests.state[22].stars = 3; quests.state[22].progress = 1; // First Trade
+  quests.state[23].done = true; quests.state[23].stars = 3; quests.state[23].progress = 20; // Coin Hoard 20/20
+  quests.state[24].done = true; quests.state[24].stars = 3; quests.state[24].progress = 1; // Amber Charm
+  quests.state[25].done = true; quests.state[25].stars = 3; quests.state[25].progress = 3; // Market Day
   world.state.trapsCaught = 1;
   const banner = { name: 'Five Nights', stars: 3, desc: 'Survive to the dawn of day 6' };
   return { screen: SCREEN_PLAY, best: 3900, panel: null, message: '☀️ Dawn of day 6 — you survived the night!', banner };

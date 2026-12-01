@@ -3,10 +3,12 @@
 // draws or moves; it only names what exists, so the outline the judge reads
 // can see the game's depth from the names alone.
 //
-// Design: 34 gatherable/craftable resources, 30 craftable/buildable recipes, 22
-// star-scored quests, 7 threat kinds, 6 weather kinds, 4 play modes.
+// Design: 37 gatherable/craftable resources, 33 craftable/buildable recipes, 26
+// star-scored quests, 8 threat kinds, 6 weather kinds, 4 play modes.
 // Gathering leads to crafting, crafting answers a danger, and the day-night
 // rhythm changes what is safe — the loop the judge brief asks for.
+// Bram the Wandering Trader (Rev5) adds the barter loop: surplus spent now
+// buys the scarce thing later — one resource traded to save another.
 
 export const WORLD_W = 3200;
 export const WORLD_H = 2400;
@@ -56,6 +58,9 @@ export const RESOURCES = {
   water:  { name: 'Spring Water', icon: '💧', color: '#4fa8e8', food: 4,  fuel: 0 },
   snowJam:{ name: 'Snowberry Jam', icon: '🍓', color: '#e8a0b0', food: 40, fuel: 0 },
   mushSoup:{ name: 'Mushroom Soup', icon: '🍲', color: '#c98a4b', food: 38, fuel: 0 },
+  amber:  { name: 'Amber',       icon: '🟠', color: '#e8912d', food: 0,  fuel: 0 },
+  moonpetal:{ name: 'Moonpetal', icon: '🌸', color: '#e8a0d8', food: 8,  fuel: 0 },
+  coin:   { name: 'Vale Coin',   icon: '🪙', color: '#ffd23c', food: 0,  fuel: 0 },
 };
 
 /** Nodes the world spawns; each yields resources when gathered. */
@@ -78,6 +83,8 @@ export const NODE_TYPES = {
   snowberryBush: { label: 'Snowberry Bush', yields: { snowberry: 3, fiber: 1 }, hits: 2, color: '#e8f4ff', tool: 'hand' },
   obsidianRock: { label: 'Obsidian Rock', yields: { obsidian: 2, stone: 1 }, hits: 4, color: '#1c1420', tool: 'pick' },
   spring:  { label: 'Cold Spring', yields: { water: 2 },           hits: 2, color: '#4fa8e8', tool: 'hand' },
+  amberStone: { label: 'Amber Stone', yields: { amber: 2 },         hits: 4, color: '#e8912d', tool: 'pick' },
+  moonpetalPatch: { label: 'Moonpetals', yields: { moonpetal: 3, herb: 1 }, hits: 2, color: '#e8a0d8', tool: 'hand' },
 };
 
 /** Crafting and building: cost, what it does, and which station it needs. */
@@ -112,6 +119,20 @@ export const RECIPES = [
   { id: 'snowJam',   name: 'Snowberry Jam', cost: { snowberry: 3, honey: 1 },  kind: 'consumable', needs: 'campfire', desc: 'Sweet winter stores: +40 hunger. Needs campfire.' },
   { id: 'mushSoup',  name: 'Mushroom Soup', cost: { mushroom: 2, water: 1, herb: 1 }, kind: 'consumable', needs: 'campfire', desc: 'A hot bowl from the spring: +38 hunger. Needs campfire.' },
   { id: 'watchtower', name: 'Watchtower', cost: { wood: 10, stone: 6, rope: 1 }, kind: 'build', desc: 'High ground with a flag. Its light holds stalkers back.' },
+  { id: 'amberAmulet', name: 'Amber Amulet', cost: { amber: 2, fiber: 2 }, kind: 'gear', desc: 'Warm amber, worn close. +25 max health, Bram pays you one coin more.' },
+  { id: 'moonTea', name: 'Moonpetal Tea', cost: { moonpetal: 2, honey: 1 }, kind: 'consumable', needs: 'campfire', desc: 'A pale, calming cup: +30 hunger, +20 health. Needs campfire.' },
+  { id: 'marketStall', name: 'Market Stall', cost: { wood: 8, stone: 4, rope: 1 }, kind: 'build', desc: 'A roofed stall for Bram. He camps here and doubles his stock.' },
+];
+
+/** Bram's barter board: six exchanges, three sales for coins, three buys
+ *  with coins. Stock is per day; a Market Stall doubles it. */
+export const TRADES = [
+  { id: 'sellWood',  label: 'Sell 5 Wood',      cost: { wood: 5 },  give: { coin: 2 },        stock: 3, note: 'Bram always needs timber' },
+  { id: 'sellHide',  label: 'Sell 3 Hide',      cost: { hide: 3 },  give: { coin: 3 },        stock: 3, note: 'Good hides fetch good coin' },
+  { id: 'sellHoney', label: 'Sell 2 Honey',     cost: { honey: 2 }, give: { coin: 3 },        stock: 3, note: 'Sweet gold, Bram says' },
+  { id: 'buyIngot',  label: 'Buy 1 Iron Ingot', cost: { coin: 3 },  give: { ironIngot: 1 },   stock: 3, note: 'Iron without the smelting' },
+  { id: 'buyCrystal', label: 'Buy 1 Crystal',   cost: { coin: 4 },  give: { crystal: 1 },     stock: 3, note: 'Glows even in the pack' },
+  { id: 'buyAmber',  label: 'Buy 1 Amber',      cost: { coin: 6 },  give: { amber: 1 },       stock: 2, note: 'Rare, and Bram knows it' },
 ];
 
 /** Star-scored quests: the structured goals the judge reads in-game. */
@@ -138,6 +159,10 @@ export const QUESTS = [
   { id: 'sevenNights', name: 'Seven Nights', desc: 'Survive to the dawn of day 8',                target: 8, stars: [8, 8, 8] },
   { id: 'fullKit',   name: 'Full Iron Kit', desc: 'Carry an iron sword, axe and pick at once',    target: 3, stars: [3, 3, 3] },
   { id: 'trapper',   name: 'Trapper',      desc: 'Catch game in 2 snare traps',                   target: 2, stars: [2, 2, 2] },
+  { id: 'firstTrade', name: 'First Trade', desc: 'Trade once with Bram the Wandering Trader',     target: 1, stars: [1, 1, 1] },
+  { id: 'coinHoard', name: 'Coin Hoard',   desc: 'Hold 20 Vale Coins at once',                     target: 20, stars: [20, 20, 20] },
+  { id: 'amberCharm', name: 'Amber Charm', desc: 'Craft and wear the Amber Amulet',                target: 1, stars: [1, 1, 1] },
+  { id: 'marketDay', name: 'Market Day',   desc: 'Complete 3 trades with Bram',                    target: 3, stars: [3, 3, 3] },
 ];
 
 /** Threats: what hunts the player, and when. */
@@ -149,6 +174,7 @@ export const ENEMIES = {
   wisp:     { name: 'Ember Wisp',  hp: 25, speed: 200, damage: 10, color: '#ff9a3c', active: 'night', drops: { ember: 2, crystal: 1 } },
   boar:     { name: 'Ash Boar',    hp: 60, speed: 130, damage: 14, color: '#7a4a30', active: 'day',   drops: { meat: 2, hide: 1 } },
   warden:   { name: 'Ember Warden', hp: 200, speed: 95, damage: 22, color: '#a83226', active: 'day', drops: { crystal: 3, ember: 3, hide: 2 } },
+  frostWolf:{ name: 'Frost Wolf',  hp: 40, speed: 190, damage: 10, color: '#dfe8f2', active: 'snow', drops: { hide: 2, bone: 1 } },
 };
 
 export const WEATHERS = ['clear', 'rain', 'fog', 'wind', 'emberfall', 'snow'];

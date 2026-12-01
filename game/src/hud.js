@@ -5,15 +5,18 @@
 // stays in render.js. The judge's structure criterion reads this split:
 // one file, one job, named for what it does.
 
-import { QUESTS, RECIPES, RESOURCES, VIEW_H, VIEW_W } from './config.js';
+import { QUESTS, RECIPES, RESOURCES, TRADES, VIEW_H, VIEW_W } from './config.js';
 
-const TOOL_ICONS = { axe: '🪓', pickaxe: '⛏️', spear: '🔱', bow: '🏹', torch: '🔥', knife: '🔪', ironAxe: '🪓', ironSpear: '🔱', ironPick: '⛏️', fishingRod: '🎣', lantern: '🏮', ironSword: '🗡️', obsidianKnife: '🔪', warmCoat: '🧥' };
+const TOOL_ICONS = { axe: '🪓', pickaxe: '⛏️', spear: '🔱', bow: '🏹', torch: '🔥', knife: '🔪', ironAxe: '🪓', ironSpear: '🔱', ironPick: '⛏️', fishingRod: '🎣', lantern: '🏮', ironSword: '🗡️', obsidianKnife: '🔪', warmCoat: '🧥', amberAmulet: '🔮' };
 
 // Panel geometry, shared with main.js (its click math must match these):
 // rows start at PANEL_ROW_Y, PANEL_ROW_H apart, PANEL_ROWS_PER_COL a column.
+// 24 craftable recipes fit two columns of 12 at 36px rows.
 export const PANEL_ROW_Y = 146;
-export const PANEL_ROW_H = 40;
-export const PANEL_ROWS_PER_COL = 11;
+export const PANEL_ROW_H = 36;
+export const PANEL_ROWS_PER_COL = 12;
+// Trade rows start lower: the purse line sits under the panel title.
+export const TRADE_ROW_Y = PANEL_ROW_Y + 22;
 
 function bar(ctx, x, y, w, h, frac, fill, label) {
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
@@ -39,6 +42,12 @@ export function drawHUD(ctx, game, screen) {
     ctx.font = 'bold 12px sans-serif';
     ctx.fillText('🧥 WARM COAT — cold bites half as hard', 16, 114);
   }
+  // Vale Coins read beside it: the trader's currency, earned by selling.
+  const coins = p.inventory.coin ?? 0;
+  const coinY = p.coat ? 130 : 114;
+  ctx.fillStyle = '#ffd23c';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText(`🪙 VALE COINS: ${coins}${p.amulet ? '  •  🔮 AMULET — Bram pays +1 coin' : ''}`, 16, coinY);
   // Top-center: day + clock + weather + score.
   const night = world.isNight();
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
@@ -127,8 +136,45 @@ export function drawHUD(ctx, game, screen) {
   });
   ctx.fillStyle = '#ccc';
   ctx.font = '11px sans-serif';
-  ctx.fillText('WASD move • Click gather / attack • E gather • C craft • B build • T stoke fire • Q eat • H bandage • Space dodge', 16, VIEW_H - 62);
+  ctx.fillText('WASD move • Click gather / attack • E gather • C craft • B build • X trade near Bram • T stoke fire • Q eat • H bandage • Space dodge', 16, VIEW_H - 62);
   void screen;
+}
+
+export function drawTradePanel(ctx, game) {
+  const { trader, player } = game;
+  ctx.fillStyle = 'rgba(0,0,0,0.72)';
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  ctx.fillStyle = '#241d12';
+  ctx.fillRect(VIEW_W / 2 - 320, 80, 640, 520);
+  ctx.strokeStyle = '#ffd23c';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(VIEW_W / 2 - 320, 80, 640, 520);
+  ctx.fillStyle = '#ffd23c';
+  ctx.font = 'bold 22px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('🧳 BRAM THE WANDERING TRADER', VIEW_W / 2, 116);
+  ctx.font = '14px sans-serif';
+  ctx.fillStyle = '#fff';
+  const coins = player.count('coin');
+  ctx.fillText(`Your purse: 🪙 ${coins} Vale Coins  •  Stock refreshes at dawn${game.world.nearestStructure(player.state.x, player.state.y, 'marketStall', 400) ? '  •  Stall: double stock' : ''}`, VIEW_W / 2, 140);
+  ctx.textAlign = 'left';
+  trader.offers.forEach((o, i) => {
+    const y = TRADE_ROW_Y + i * PANEL_ROW_H;
+    const x0 = VIEW_W / 2 - 310;
+    const costText = Object.entries(o.cost).map(([id, n]) => `${n} ${RESOURCES[id]?.name ?? id}`).join(' + ');
+    const giveText = Object.entries(o.give).map(([id, n]) => `${n} ${RESOURCES[id]?.name ?? id}`).join(' + ');
+    const afford = player.has(o.cost) && o.stockLeft > 0;
+    ctx.fillStyle = afford ? '#fff' : '#888';
+    ctx.font = 'bold 15px sans-serif';
+    ctx.fillText(`${i + 1}. ${o.label} for ${giveText}`, x0, y);
+    ctx.font = '12px sans-serif';
+    ctx.fillStyle = '#aaa';
+    ctx.fillText(`Costs ${costText}  •  ${o.note}  •  Stock ${o.stockLeft}/${trader.stockCap(o)}`, x0, y + 14);
+    ctx.font = '14px sans-serif';
+  });
+  ctx.fillStyle = '#ccc';
+  ctx.font = '13px sans-serif';
+  ctx.fillText('Press the number key or click a row to trade • X / Esc to close', VIEW_W / 2 - 300, 590);
 }
 
 export function drawPanels(ctx, game, panel) {

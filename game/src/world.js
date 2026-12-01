@@ -10,6 +10,7 @@ const NODE_COUNTS = {
   clayPit: 18, beehive: 10, crystalNode: 8, emberVent: 6,
   glowcapPatch: 20, saltRock: 12,
   snowberryBush: 24, obsidianRock: 10, spring: 8,
+  amberStone: 8, moonpetalPatch: 18,
 };
 
 export function createWorld(random) {

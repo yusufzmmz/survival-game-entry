@@ -29,6 +29,8 @@ export function createPlayer(x, y) {
     wardenKills: 0, // Ember Wardens slain (day 5+ boss)
     dishesCooked: 0, // hot dishes cooked at a campfire (meals, jam, soup)
     coat: false, // Warm Coat worn: the cold bites half as hard
+    tradesMade: 0, // trades completed with Bram the Wandering Trader
+    amulet: false, // Amber Amulet worn: +25 max health, Bram pays +1 coin
     scoreMult: 1, // a mode may pay double (Ember Rush) or x1.5 (Hard Frost)
     coldMult: 1, // a mode may make the cold bite harder (Hard Frost: x2)
     spawnBonus: 0, // a mode may send more hunters
@@ -92,6 +94,10 @@ export function createPlayer(x, y) {
     if (best === 'valeTea') {
       state.health = Math.min(state.maxHealth, state.health + 15);
       state.warmth = Math.min(state.maxWarmth, state.warmth + 30);
+    }
+    // Moonpetal tea is pale and calming: it heals as well as it feeds.
+    if (best === 'moonTea') {
+      state.health = Math.min(state.maxHealth, state.health + 20);
     }
     return best;
   }
